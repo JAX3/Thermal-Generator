@@ -1,0 +1,8 @@
+{
+  "values": [
+    "thermalgenerator:thermal_generator",
+    "thermalgenerator:water_cooler",
+    "thermalgenerator:super_charger",
+    "thermalgenerator:heat_exhaust"
+  ]
+}

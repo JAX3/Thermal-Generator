@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=up": {
+      "model": "thermalgenerator:block/super_charger"
+    },
+    "facing=down": {
+      "model": "thermalgenerator:block/super_charger",
+      "x": 180
+    },
+    "facing=north": {
+      "model": "thermalgenerator:block/super_charger",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "thermalgenerator:block/super_charger",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west": {
+      "model": "thermalgenerator:block/super_charger",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east": {
+      "model": "thermalgenerator:block/super_charger",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

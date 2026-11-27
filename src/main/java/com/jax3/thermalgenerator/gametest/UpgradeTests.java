@@ -1,0 +1,154 @@
+package com.jax3.thermalgenerator.gametest;
+
+import com.jax3.thermalgenerator.block.HeatExhaustBlock;
+import com.jax3.thermalgenerator.block.UpgradeBlock;
+import com.jax3.thermalgenerator.block.UpgradeType;
+import com.jax3.thermalgenerator.blockentity.ThermalGeneratorBlockEntity;
+import com.jax3.thermalgenerator.blockentity.WaterCoolerBlockEntity;
+import com.jax3.thermalgenerator.config.Settings;
+import com.jax3.thermalgenerator.config.TGConfig;
+import com.jax3.thermalgenerator.logic.HeatModel;
+import com.jax3.thermalgenerator.logic.UpgradeEffects;
+import com.jax3.thermalgenerator.registry.ModBlocks;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.fluid.FluidResource;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+
+import static com.jax3.thermalgenerator.gametest.GeneratorTests.GEN;
+import static com.jax3.thermalgenerator.gametest.GeneratorTests.generator;
+import static com.jax3.thermalgenerator.gametest.GeneratorTests.tick;
+
+/** The half-slab upgrades: attachment, limits and what each does. */
+final class UpgradeTests {
+    private UpgradeTests() {
+    }
+
+    /** Puts an upgrade on the generator's {@code face}, mounted against it. */
+    static BlockPos attach(GameTestHelper helper, Block block, Direction face) {
+        BlockPos pos = GEN.relative(face);
+        helper.setBlock(pos, block.defaultBlockState().setValue(UpgradeBlock.FACING, face));
+        return pos;
+    }
+
+    /** One Super Charger: FE per tick times the charger factor, exactly. */
+    static void superChargerBoostsEnergy(GameTestHelper helper) {
+        Settings s = TGConfig.settings();
+        ThermalGeneratorBlockEntity gen = generator(helper);
+        attach(helper, ModBlocks.SUPER_CHARGER.get(), Direction.UP);
+        gen.setItem(ThermalGeneratorBlockEntity.SLOT_FUEL, new ItemStack(Items.COAL));
+        tick(gen, 1);
+        helper.assertValueEqual(gen.upgrades().activeCount(UpgradeType.SUPER_CHARGER), 1, "chargers");
+        int factor = UpgradeEffects.chargerEnergy(1, s);
+        helper.assertValueEqual(gen.madeMilli(), HeatModel.energyMilli(s, 1000, factor, 1000), "FE this tick");
+        helper.assertValueEqual(gen.fuelRate(), HeatModel.fuelRate(UpgradeEffects.chargerFuel(1, s), 1000), "fuel rate");
+        helper.succeed();
+    }
+
+    /** More Super Chargers than the limit: the extra ones are attached but don't work. */
+    static void upgradeLimitsApply(GameTestHelper helper) {
+        Settings s = TGConfig.settings();
+        ThermalGeneratorBlockEntity gen = generator(helper);
+        for (Direction face : new Direction[]{Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST}) {
+            attach(helper, ModBlocks.SUPER_CHARGER.get(), face);
+        }
+        tick(gen, 1);
+        helper.assertValueEqual(gen.upgrades().attachedCount(UpgradeType.SUPER_CHARGER), 5, "attached");
+        helper.assertValueEqual(gen.upgrades().activeCount(UpgradeType.SUPER_CHARGER), Math.min(5, Math.min(s.maxSuperChargers(), s.maxUpgrades())), "working");
+        helper.succeed();
+    }
+
+    /** An upgrade next to the generator but not mounted on it (facing sideways) isn't attached. */
+    static void upgradeFacingAwayDoesNotAttach(GameTestHelper helper) {
+        ThermalGeneratorBlockEntity gen = generator(helper);
+        BlockPos pos = GEN.relative(Direction.NORTH);
+        helper.setBlock(pos, ModBlocks.SUPER_CHARGER.get().defaultBlockState().setValue(UpgradeBlock.FACING, Direction.UP));
+        tick(gen, 1);
+        helper.assertValueEqual(gen.upgrades().attachedCount(UpgradeType.SUPER_CHARGER), 0, "attached");
+        helper.succeed();
+    }
+
+    /** Breaking an upgrade takes its effect away on the next tick. */
+    static void removingUpgradeUpdatesAtOnce(GameTestHelper helper) {
+        ThermalGeneratorBlockEntity gen = generator(helper);
+        BlockPos charger = attach(helper, ModBlocks.SUPER_CHARGER.get(), Direction.EAST);
+        tick(gen, 1);
+        helper.assertValueEqual(gen.upgrades().activeCount(UpgradeType.SUPER_CHARGER), 1, "before");
+        helper.destroyBlock(charger);
+        tick(gen, 1);
+        helper.assertValueEqual(gen.upgrades().activeCount(UpgradeType.SUPER_CHARGER), 0, "after");
+        helper.succeed();
+    }
+
+    /** A Water Cooler with water uses it while there's heat, and takes more heat away than without. */
+    static void waterCoolerUsesWaterAndCools(GameTestHelper helper) {
+        Settings s = TGConfig.settings();
+        ThermalGeneratorBlockEntity gen = generator(helper);
+        BlockPos pos = attach(helper, ModBlocks.WATER_COOLER.get(), Direction.UP);
+        WaterCoolerBlockEntity cooler = helper.getBlockEntity(pos, WaterCoolerBlockEntity.class);
+        cooler.tank().fill(1000);
+        int start = s.maxHeatMilli() / 2;
+        gen.setHeatMilli(start);
+        tick(gen, 10);
+        helper.assertValueEqual(cooler.tank().getAmount(), 1000 - 10 * s.coolerWaterPerTick(), "water left");
+        helper.assertTrue(cooler.isCooling(), "should be cooling");
+        // Without the cooler, the same ten ticks.
+        int heat = start;
+        for (int i = 0; i < 10; i++) heat = Math.max(0, heat - s.ambientCoolingMilli() - HeatModel.dissipation(heat, s));
+        helper.assertTrue(gen.heatMilli() < heat, "cooler should cool: " + gen.heatMilli() + " vs " + heat);
+        helper.succeed();
+    }
+
+    /** With water, a Water Cooler makes the fuel burn slower. */
+    static void waterCoolerSavesFuel(GameTestHelper helper) {
+        Settings s = TGConfig.settings();
+        ThermalGeneratorBlockEntity gen = generator(helper);
+        BlockPos pos = attach(helper, ModBlocks.WATER_COOLER.get(), Direction.UP);
+        helper.getBlockEntity(pos, WaterCoolerBlockEntity.class).tank().fill(1000);
+        gen.setItem(ThermalGeneratorBlockEntity.SLOT_FUEL, new ItemStack(Items.COAL));
+        tick(gen, 1);
+        helper.assertValueEqual(gen.fuelRate(), HeatModel.fuelRate(1000, UpgradeEffects.coolerFuel(1, s)), "fuel rate");
+        helper.assertTrue(s.coolerFuelSavingPermille() == 0 || gen.fuelRate() < 1000, "fuel should burn slower");
+        helper.succeed();
+    }
+
+    /** Above its threshold, the Heat Exhaust's fan runs, paid for from the buffer, and the block shows it. */
+    static void heatExhaustFanUsesEnergy(GameTestHelper helper) {
+        Settings s = TGConfig.settings();
+        ThermalGeneratorBlockEntity gen = generator(helper);
+        BlockPos pos = attach(helper, ModBlocks.HEAT_EXHAUST.get(), Direction.WEST);
+        gen.energy().set(1000);
+        int hot = (int) ((long) s.maxHeatMilli() * Math.min(990, s.exhaustActivePermille() + 50) / 1000);
+        gen.setHeatMilli(hot);
+        tick(gen, 1);
+        helper.assertValueEqual(gen.energy().getEnergy(), 1000 - s.exhaustActiveEnergy(), "FE after the fan ran");
+        BlockState exhaust = helper.getBlockState(pos);
+        helper.assertTrue(exhaust.getValue(HeatExhaustBlock.ACTIVE), "the fan should show as running");
+        int expected = hot - s.ambientCoolingMilli() - HeatModel.dissipation(hot, s)
+                - UpgradeEffects.exhaustPassive(1, s) - UpgradeEffects.exhaustActive(1, s);
+        helper.assertValueEqual(gen.heatMilli(), Math.max(0, expected), "heat after the fan ran");
+        helper.succeed();
+    }
+
+    /** Pipes fill a Water Cooler with water through its fluid capability, and can't fill it with lava. */
+    static void waterCoolerTakesWaterByPipe(GameTestHelper helper) {
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, ModBlocks.WATER_COOLER.get().defaultBlockState());
+        ResourceHandler<FluidResource> fluid = helper.getLevel().getCapability(Capabilities.Fluid.BLOCK, helper.absolutePos(pos), Direction.NORTH);
+        helper.assertTrue(fluid != null, "no fluid capability");
+        try (Transaction tx = Transaction.openRoot()) {
+            helper.assertValueEqual(fluid.insert(FluidResource.of(net.minecraft.world.level.material.Fluids.LAVA), 1000, tx), 0, "lava taken");
+            helper.assertValueEqual(fluid.insert(FluidResource.of(net.minecraft.world.level.material.Fluids.WATER), 2500, tx), 2500, "water taken");
+            tx.commit();
+        }
+        helper.assertValueEqual(helper.getBlockEntity(pos, WaterCoolerBlockEntity.class).tank().getAmount(), 2500, "water in the tank");
+        helper.succeed();
+    }
+}

@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "function": "thermalgenerator:burns_coal_into_exact_energy",
+  "environment": "thermalgenerator:default",
+  "structure": "thermalgenerator:empty",
+  "max_ticks": 100,
+  "required": true
+}

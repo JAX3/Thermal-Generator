@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "function": "thermalgenerator:cools_when_idle",
+  "environment": "thermalgenerator:default",
+  "structure": "thermalgenerator:empty",
+  "max_ticks": 100,
+  "required": true
+}

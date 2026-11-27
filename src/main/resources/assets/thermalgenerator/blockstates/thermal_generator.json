@@ -1,0 +1,49 @@
+{
+  "variants": {
+    "facing=north,status=off": {
+      "model": "thermalgenerator:block/thermal_generator"
+    },
+    "facing=north,status=on": {
+      "model": "thermalgenerator:block/thermal_generator_on"
+    },
+    "facing=north,status=overheated": {
+      "model": "thermalgenerator:block/thermal_generator_overheated"
+    },
+    "facing=east,status=off": {
+      "model": "thermalgenerator:block/thermal_generator",
+      "y": 90
+    },
+    "facing=east,status=on": {
+      "model": "thermalgenerator:block/thermal_generator_on",
+      "y": 90
+    },
+    "facing=east,status=overheated": {
+      "model": "thermalgenerator:block/thermal_generator_overheated",
+      "y": 90
+    },
+    "facing=south,status=off": {
+      "model": "thermalgenerator:block/thermal_generator",
+      "y": 180
+    },
+    "facing=south,status=on": {
+      "model": "thermalgenerator:block/thermal_generator_on",
+      "y": 180
+    },
+    "facing=south,status=overheated": {
+      "model": "thermalgenerator:block/thermal_generator_overheated",
+      "y": 180
+    },
+    "facing=west,status=off": {
+      "model": "thermalgenerator:block/thermal_generator",
+      "y": 270
+    },
+    "facing=west,status=on": {
+      "model": "thermalgenerator:block/thermal_generator_on",
+      "y": 270
+    },
+    "facing=west,status=overheated": {
+      "model": "thermalgenerator:block/thermal_generator_overheated",
+      "y": 270
+    }
+  }
+}

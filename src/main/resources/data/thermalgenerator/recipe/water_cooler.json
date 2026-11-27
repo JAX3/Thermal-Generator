@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "B": "minecraft:bucket",
+    "I": "minecraft:iron_ingot"
+  },
+  "pattern": [
+    "CBC",
+    "III"
+  ],
+  "result": {
+    "count": 1,
+    "id": "thermalgenerator:water_cooler"
+  }
+}

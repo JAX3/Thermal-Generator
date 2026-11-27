@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "function": "thermalgenerator:super_charger_boosts_energy",
+  "environment": "thermalgenerator:default",
+  "structure": "thermalgenerator:empty",
+  "max_ticks": 100,
+  "required": true
+}

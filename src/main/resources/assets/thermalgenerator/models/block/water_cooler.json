@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "thermalgenerator:block/upgrade_mount",
+    "top": "thermalgenerator:block/water_cooler_top",
+    "side": "thermalgenerator:block/water_cooler_side",
+    "particle": "thermalgenerator:block/water_cooler_side"
+  }
+}

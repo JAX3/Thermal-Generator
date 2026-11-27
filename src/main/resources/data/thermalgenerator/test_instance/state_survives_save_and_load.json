@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "function": "thermalgenerator:state_survives_save_and_load",
+  "environment": "thermalgenerator:default",
+  "structure": "thermalgenerator:empty",
+  "max_ticks": 100,
+  "required": true
+}

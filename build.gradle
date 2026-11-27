@@ -1,0 +1,159 @@
+plugins {
+    id 'java-library'
+    id 'idea'
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+
+version = "${mod_version}-mc${minecraft_version}"
+group = mod_group_id
+
+repositories {
+    mavenLocal()
+    maven {
+        // JEI (optional integration)
+        name = 'BlameJared'
+        url = 'https://maven.blamejared.com/'
+        content {
+            includeGroup 'mezz.jei'
+            includeGroup 'net.mezzdev.config'
+        }
+    }
+}
+
+base {
+    archivesName = mod_id
+}
+
+// Minecraft 26.1 ships Java 25, so the mod targets Java 25.
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
+
+neoForge {
+    version = project.neo_version
+
+    runs {
+        client {
+            client()
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            // ./gradlew runClient -Pharness : builds a test scene, saves screenshots to run/screenshots, quits
+            if (project.hasProperty('harness')) {
+                systemProperty 'thermalgenerator.harness', 'true'
+                programArguments.addAll '--width', '1280', '--height', '720'
+            }
+        }
+        server {
+            server()
+            programArgument '--nogui'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+        // ./gradlew runGameTestServer : runs every GameTest on a headless server and exits non-zero on a failure.
+        gameTestServer {
+            type = 'gameTestServer'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+        configureEach {
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.DEBUG
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+
+    // Puts Minecraft/NeoForge on the unit-test classpath (src/test).
+    unitTest {
+        enable()
+        testedMod = mods."${mod_id}"
+    }
+}
+
+// 'localRuntime': on the dev runs' classpath but never published as a dependency.
+configurations {
+    runtimeClasspath.extendsFrom localRuntime
+}
+
+dependencies {
+    // JEI: compile against the API only, so JEI stays optional.
+    compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
+    compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
+    if (project.use_jei_runtime.toBoolean()) {
+        localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    }
+
+    testImplementation platform('org.junit:junit-bom:5.13.4')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+}
+
+// Expands the properties above into neoforge.mods.toml.
+var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            neo_version_range      : neo_version_range,
+            loader_version_range   : loader_version_range,
+            jei_version_range      : jei_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from 'src/main/templates'
+    into layout.buildDirectory.dir('generated/sources/modMetadata')
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.compilerArgs << '-Xlint:deprecation'
+}
+
+jar {
+    // The GameTests and their test data stay out of the released jar; dev runs use the build folders and keep them.
+    exclude 'com/jax3/thermalgenerator/gametest/**',
+            'data/thermalgenerator/test_instance/**',
+            'data/thermalgenerator/test_environment/**'
+    manifest {
+        attributes([
+                'Specification-Title'   : mod_id,
+                'Specification-Vendor'  : mod_authors,
+                'Specification-Version' : '1',
+                'Implementation-Title'  : project.name,
+                'Implementation-Version': project.jar.archiveVersion,
+                'Implementation-Vendor' : mod_authors
+        ])
+    }
+}
+
+// ./gradlew packageZip : the whole project (sources, wrapper, docs) plus the built jar in build/distributions.
+tasks.register('packageZip', Zip) {
+    dependsOn tasks.named('build')
+    archiveFileName = "${mod_id}-${version}-project.zip"
+    destinationDirectory = layout.buildDirectory.dir('distributions')
+    from(layout.projectDirectory) {
+        exclude 'build/**', '.gradle/**', 'run/**', 'runs/**', '.idea/**', '**/__pycache__/**', '.git/**'
+        into "${mod_id}"
+    }
+    from(tasks.named('jar')) {
+        into "${mod_id}/jar"
+    }
+}
+
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
+}

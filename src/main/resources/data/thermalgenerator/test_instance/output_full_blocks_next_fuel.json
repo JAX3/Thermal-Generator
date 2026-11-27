@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "function": "thermalgenerator:output_full_blocks_next_fuel",
+  "environment": "thermalgenerator:default",
+  "structure": "thermalgenerator:empty",
+  "max_ticks": 100,
+  "required": true
+}

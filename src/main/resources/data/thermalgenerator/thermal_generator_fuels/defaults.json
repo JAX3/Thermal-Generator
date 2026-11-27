@@ -1,0 +1,29 @@
+{
+  "values": [
+    {
+      "item": "minecraft:blaze_rod",
+      "energy_multiplier": 1.25,
+      "heat_multiplier": 1.5
+    },
+    {
+      "item": "minecraft:lava_bucket",
+      "heat_multiplier": 2.0
+    },
+    {
+      "item": "minecraft:coal_block",
+      "heat_multiplier": 1.25
+    },
+    {
+      "item": "minecraft:dried_kelp_block",
+      "heat_multiplier": 0.75
+    },
+    {
+      "tag": "minecraft:logs",
+      "heat_multiplier": 0.8
+    },
+    {
+      "tag": "minecraft:planks",
+      "heat_multiplier": 0.8
+    }
+  ]
+}
