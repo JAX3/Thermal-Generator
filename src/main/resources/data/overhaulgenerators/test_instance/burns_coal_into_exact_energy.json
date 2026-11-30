@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "function": "overhaulgenerators:burns_coal_into_exact_energy",
+  "environment": "overhaulgenerators:default",
+  "structure": "overhaulgenerators:empty",
+  "max_ticks": 100,
+  "required": true
+}

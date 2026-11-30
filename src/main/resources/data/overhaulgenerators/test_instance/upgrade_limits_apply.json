@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "function": "overhaulgenerators:upgrade_limits_apply",
+  "environment": "overhaulgenerators:default",
+  "structure": "overhaulgenerators:empty",
+  "max_ticks": 100,
+  "required": true
+}

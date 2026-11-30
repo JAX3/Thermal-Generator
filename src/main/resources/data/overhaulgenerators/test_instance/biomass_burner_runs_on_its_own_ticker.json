@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "function": "overhaulgenerators:biomass_burner_runs_on_its_own_ticker",
+  "environment": "overhaulgenerators:default",
+  "structure": "overhaulgenerators:empty",
+  "max_ticks": 100,
+  "required": true
+}

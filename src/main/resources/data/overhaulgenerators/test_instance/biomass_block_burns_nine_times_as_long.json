@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "function": "overhaulgenerators:biomass_block_burns_nine_times_as_long",
+  "environment": "overhaulgenerators:default",
+  "structure": "overhaulgenerators:empty",
+  "max_ticks": 100,
+  "required": true
+}

@@ -1,8 +1,0 @@
-{
-  "type": "minecraft:function",
-  "function": "thermalgenerator:water_cooler_uses_water_and_cools",
-  "environment": "thermalgenerator:default",
-  "structure": "thermalgenerator:empty",
-  "max_ticks": 100,
-  "required": true
-}

@@ -1,8 +1,0 @@
-{
-  "type": "minecraft:function",
-  "function": "thermalgenerator:hopper_side_accepts_only_fuel",
-  "environment": "thermalgenerator:default",
-  "structure": "thermalgenerator:empty",
-  "max_ticks": 100,
-  "required": true
-}

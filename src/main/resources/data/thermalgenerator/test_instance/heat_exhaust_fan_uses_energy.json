@@ -1,8 +1,0 @@
-{
-  "type": "minecraft:function",
-  "function": "thermalgenerator:heat_exhaust_fan_uses_energy",
-  "environment": "thermalgenerator:default",
-  "structure": "thermalgenerator:empty",
-  "max_ticks": 100,
-  "required": true
-}

@@ -1,9 +1,0 @@
-{
-  "parent": "minecraft:block/slab",
-  "textures": {
-    "bottom": "thermalgenerator:block/upgrade_mount",
-    "top": "thermalgenerator:block/super_charger_top",
-    "side": "thermalgenerator:block/super_charger_side",
-    "particle": "thermalgenerator:block/super_charger_side"
-  }
-}

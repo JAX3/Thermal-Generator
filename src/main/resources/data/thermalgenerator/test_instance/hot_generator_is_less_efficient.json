@@ -1,8 +1,0 @@
-{
-  "type": "minecraft:function",
-  "function": "thermalgenerator:hot_generator_is_less_efficient",
-  "environment": "thermalgenerator:default",
-  "structure": "thermalgenerator:empty",
-  "max_ticks": 100,
-  "required": true
-}

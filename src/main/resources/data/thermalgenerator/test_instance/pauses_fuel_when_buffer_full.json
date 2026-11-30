@@ -1,8 +1,0 @@
-{
-  "type": "minecraft:function",
-  "function": "thermalgenerator:pauses_fuel_when_buffer_full",
-  "environment": "thermalgenerator:default",
-  "structure": "thermalgenerator:empty",
-  "max_ticks": 100,
-  "required": true
-}

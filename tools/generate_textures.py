@@ -12,8 +12,8 @@ import random
 from PIL import Image
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "main", "resources")
-BLOCK = os.path.join(ROOT, "assets", "thermalgenerator", "textures", "block")
-GUI = os.path.join(ROOT, "assets", "thermalgenerator", "textures", "gui")
+BLOCK = os.path.join(ROOT, "assets", "overhaulgenerators", "textures", "block")
+GUI = os.path.join(ROOT, "assets", "overhaulgenerators", "textures", "gui")
 
 
 def hexc(h, a=255):

@@ -36,7 +36,7 @@ neoForge {
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
             // ./gradlew runClient -Pharness : builds a test scene, saves screenshots to run/screenshots, quits
             if (project.hasProperty('harness')) {
-                systemProperty 'thermalgenerator.harness', 'true'
+                systemProperty 'overhaulgenerators.harness', 'true'
                 programArguments.addAll '--width', '1280', '--height', '720'
             }
         }
@@ -122,9 +122,9 @@ tasks.withType(JavaCompile).configureEach {
 
 jar {
     // The GameTests and their test data stay out of the released jar; dev runs use the build folders and keep them.
-    exclude 'com/jax3/thermalgenerator/gametest/**',
-            'data/thermalgenerator/test_instance/**',
-            'data/thermalgenerator/test_environment/**'
+    exclude 'com/jax3/overhaulgenerators/gametest/**',
+            'data/overhaulgenerators/test_instance/**',
+            'data/overhaulgenerators/test_environment/**'
     manifest {
         attributes([
                 'Specification-Title'   : mod_id,

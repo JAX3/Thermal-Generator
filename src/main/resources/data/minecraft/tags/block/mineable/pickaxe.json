@@ -1,8 +1,9 @@
 {
   "values": [
-    "thermalgenerator:thermal_generator",
-    "thermalgenerator:water_cooler",
-    "thermalgenerator:super_charger",
-    "thermalgenerator:heat_exhaust"
+    "overhaulgenerators:thermal_generator",
+    "overhaulgenerators:water_cooler",
+    "overhaulgenerators:super_charger",
+    "overhaulgenerators:heat_exhaust",
+    "overhaulgenerators:biomass_burner"
   ]
 }

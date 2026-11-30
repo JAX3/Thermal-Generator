@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "overhaulgenerators:block/upgrade_mount",
+    "top": "overhaulgenerators:block/heat_exhaust_top_active",
+    "side": "overhaulgenerators:block/heat_exhaust_side",
+    "particle": "overhaulgenerators:block/heat_exhaust_side"
+  }
+}

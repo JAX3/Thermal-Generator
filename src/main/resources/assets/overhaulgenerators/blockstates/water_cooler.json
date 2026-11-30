@@ -1,0 +1,30 @@
+{
+  "variants": {
+    "facing=up": {
+      "model": "overhaulgenerators:block/water_cooler"
+    },
+    "facing=down": {
+      "model": "overhaulgenerators:block/water_cooler",
+      "x": 180
+    },
+    "facing=north": {
+      "model": "overhaulgenerators:block/water_cooler",
+      "x": 90
+    },
+    "facing=south": {
+      "model": "overhaulgenerators:block/water_cooler",
+      "x": 90,
+      "y": 180
+    },
+    "facing=west": {
+      "model": "overhaulgenerators:block/water_cooler",
+      "x": 90,
+      "y": 270
+    },
+    "facing=east": {
+      "model": "overhaulgenerators:block/water_cooler",
+      "x": 90,
+      "y": 90
+    }
+  }
+}

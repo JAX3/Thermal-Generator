@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smoking",
+  "category": "misc",
+  "cookingtime": 200,
+  "experience": 0.25,
+  "group": "biomass",
+  "ingredient": "minecraft:wheat_seeds",
+  "result": {
+    "count": 1,
+    "id": "overhaulgenerators:biomass"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "overhaulgenerators:block/biomass_block"
+    }
+  }
+}

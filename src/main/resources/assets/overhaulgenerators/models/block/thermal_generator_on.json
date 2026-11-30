@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "overhaulgenerators:block/thermal_generator_side",
+    "down": "overhaulgenerators:block/thermal_generator_bottom",
+    "up": "overhaulgenerators:block/thermal_generator_top_on",
+    "north": "overhaulgenerators:block/thermal_generator_front_on",
+    "south": "overhaulgenerators:block/thermal_generator_side",
+    "east": "overhaulgenerators:block/thermal_generator_side",
+    "west": "overhaulgenerators:block/thermal_generator_side"
+  }
+}

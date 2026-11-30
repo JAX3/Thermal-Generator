@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "overhaulgenerators:block/upgrade_mount",
+    "top": "overhaulgenerators:block/super_charger_top",
+    "side": "overhaulgenerators:block/super_charger_side",
+    "particle": "overhaulgenerators:block/super_charger_side"
+  }
+}

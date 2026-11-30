@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/slab",
+  "textures": {
+    "bottom": "overhaulgenerators:block/upgrade_mount",
+    "top": "overhaulgenerators:block/water_cooler_top",
+    "side": "overhaulgenerators:block/water_cooler_side",
+    "particle": "overhaulgenerators:block/water_cooler_side"
+  }
+}

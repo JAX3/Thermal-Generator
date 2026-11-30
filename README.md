@@ -1,8 +1,14 @@
-# Thermal Generator
+# Overhaul Generators
 
-A NeoForge mod for **Minecraft 26.1.2** (NeoForge 26.1.2.127, Java 25). It adds a generator that burns furnace fuel
-into Forge Energy (FE) and heats up as it runs. The hotter it gets, the less FE each tick of fuel gives, until it shuts
-itself down to cool. Three half-slab upgrades attach to its faces to change that balance.
+A NeoForge mod for **Minecraft 26.1.2** (NeoForge 26.1.2.127, Java 25) with two Forge Energy (FE) generators:
+
+- the **Thermal Generator** burns furnace fuel and heats up as it runs. The hotter it gets, the less FE each tick of
+  fuel gives, until it shuts itself down to cool. Three half-slab upgrades attach to its faces to change that balance.
+- the **Biomass Burner**, brought over from the Biomass Burner mod (1.21.1) and ported to 26.1, burns Biomass made by
+  smoking wheat seeds.
+
+This mod was called Thermal Generator before 1.1.0. Its mod id is now `overhaulgenerators` (it was `thermalgenerator`),
+so a world made with 1.0.0 loses that version's blocks.
 
 ![The generators in game](docs/scene.png)
 
@@ -15,9 +21,12 @@ itself down to cool. Three half-slab upgrades attach to its faces to change that
 | **Super Charger** (half-slab) | +75% FE per tick, but fuel burns 50% faster and the generator makes 60% more heat. |
 | **Heat Exhaust** (half-slab) | Vents 0.2 heat/t all the time. Above 50% heat its fan vents 0.4 more, using 20 FE/t from the buffer. |
 
+| **Biomass Burner** | Burns Biomass into FE (40 FE/t by default). It has a 50,000 FE buffer and pushes up to 500 FE/t into neighbours. No heat, no upgrades. |
+| **Block of Biomass** | Nine Biomass. It burns nine times as long in the Biomass Burner. |
+
 All the numbers above are defaults; every one is in the config.
 
-### The generator
+### The Thermal Generator
 
 - **Fuel:** the generator uses Minecraft's fuel system (`ItemStack#getBurnTime`), so vanilla fuels, the NeoForge
   `furnace_fuels` data map and any mod's own fuels all work. Datapacks can change or disable fuels (see *Fuel overrides*).
@@ -93,6 +102,24 @@ same result.
 
 This is also written in the Javadoc of `logic/HeatModel.java`.
 
+### The Biomass Burner
+
+- **Fuel:** Biomass and the Block of Biomass. What it burns, and for how long, is the item data map
+  `data/overhaulgenerators/data_maps/item/biomass_burner_fuels.json` (Biomass burns 200 ticks, the block 1,800), so a
+  datapack can add other items or change the times:
+
+  ```json
+  { "values": { "minecraft:dried_kelp": { "burn_time": 100 } } }
+  ```
+- **Biomass:** smoke wheat seeds in a Smoker. Nine make a Block of Biomass, and a block crafts back into nine.
+- **Full buffer:** it pauses while full and doesn't use Biomass (configurable).
+- **Automation:** hoppers and pipes can insert Biomass on any side (nothing else goes in, and nothing comes out).
+  Cables can pull FE from any side, it pushes FE to neighbours, and a comparator reads how full the buffer is.
+- **Looks:** the Biomass Burner mod's own block textures and window. The front's two burn chambers glow while it
+  burns, with smoke and flames.
+
+![Biomass Burner window](docs/biomass_burner_window.png)
+
 ## Window
 
 The generator's window shows:
@@ -111,19 +138,21 @@ temperatures, and each upgrade's modifiers.
 
 With JEI installed you get:
 - a **Thermal Generator Fuels** category listing every fuel with its burn time, FE/t, total FE per item and heat per tick;
-- information pages for the generator and the three upgrades;
-- the generator as the category's catalyst;
-- a click area on the window's flame.
+- a **Biomass Burner Fuels** category listing the data map's items with their burn time and FE;
+- information pages for the generator, the three upgrades, the Biomass Burner and Biomass;
+- each generator as its category's catalyst;
+- a click area on each window's flame.
 
 The numbers come from the server's config and fuel overrides. The mod runs without JEI.
 
-![JEI fuels](docs/jei_fuels.png)
+![JEI fuels](docs/jei_fuels.png) ![JEI Biomass Burner fuels](docs/jei_biomass_fuels.png)
 
 ## Config
 
-`config/thermalgenerator-server.toml` holds every gameplay number. It's per world and synced to clients, and can be
-edited in game (Mods → Thermal Generator → Config). It has these sections: `generator`, `heat`, `overheating` and
-`upgrades`, with `waterCooler`, `superCharger` and `heatExhaust` inside `upgrades`. Values are range-checked.
+`config/overhaulgenerators-server.toml` holds every gameplay number. It's per world and synced to clients, and can be
+edited in game (Mods → Overhaul Generators → Config). It has these sections: `generator`, `heat`, `overheating` and
+`upgrades` for the Thermal Generator, with `waterCooler`, `superCharger` and `heatExhaust` inside `upgrades`, and
+`biomassBurner` for the Biomass Burner. Values are range-checked.
 
 The heat thresholds must be six rising numbers from 0. The efficiencies must be six numbers, and the restart
 temperature must be below the shutdown threshold. A bad value logs a warning and uses the default.
@@ -150,7 +179,7 @@ Each entry needs exactly one of `item` or `tag`. The optional fields are:
 
 An item entry beats a tag entry. Files apply in id order, and a later entry for the same item or tag replaces an
 earlier one. Entries for items that aren't installed are skipped, so packs can name other mods' items safely. The mod
-ships `data/thermalgenerator/thermal_generator_fuels/defaults.json`; a datapack can replace it at the same path.
+ships `data/overhaulgenerators/thermal_generator_fuels/defaults.json`; a datapack can replace it at the same path.
 
 ## Recipes
 
@@ -160,8 +189,12 @@ ships `data/thermalgenerator/thermal_generator_fuels/defaults.json`; a datapack 
 | Water Cooler | Copper, bucket, copper over three iron ingots |
 | Super Charger | Redstone, copper, redstone over iron, redstone block, iron |
 | Heat Exhaust | Copper, piston, copper over three iron ingots |
+| Biomass Burner | Iron, copper, iron / Biomass, furnace, Biomass / iron, redstone, iron |
+| Biomass | Smoke wheat seeds (Smoker), or one Block of Biomass → 9 |
+| Block of Biomass | 9 Biomass |
 
-All four blocks need a stone pickaxe or better, and drop themselves.
+The machines need a stone pickaxe or better, and drop themselves. As in the Biomass Burner mod, the Block of Biomass
+needs an iron shovel or better to drop.
 
 ## Building
 
@@ -171,7 +204,7 @@ You need JDK 25. Gradle and the toolchain are fetched by the wrapper.
 ./gradlew build
 ```
 
-The jar is `build/libs/thermalgenerator-1.0.0-mc26.1.2.jar`.
+The jar is `build/libs/overhaulgenerators-1.1.0-mc26.1.2.jar`.
 
 ```bash
 ./gradlew packageZip
@@ -203,21 +236,27 @@ set up by ModDevGradle.
 - hopper rules and fuel overrides;
 - save and load;
 - each upgrade's effect, limits, attachment direction and removal;
-- Water Cooler pipes.
+- Water Cooler pipes;
+- the Biomass Burner's exact FE, the Block of Biomass's burn time, Biomass-only input, pausing when full, its own
+  ticker and lit front, save and load, and the Biomass recipes.
 
 ```bash
 ./gradlew runClient -Pharness
 ```
 
-This opens a flat test world, builds two generators with upgrades, saves screenshots of the blocks, both windows
-and the JEI pages to `run/screenshots`, then quits.
+This opens a flat test world, builds two Thermal Generators with upgrades and a Biomass Burner, saves screenshots of
+the blocks, the windows and the JEI pages to `run/screenshots`, then quits.
 
 The GameTests and the harness are left out of the released jar.
 
 ## Textures
 
-Every texture is original pixel art drawn by `tools/generate_textures.py`. It needs Pillow; run
+The Thermal Generator's textures are original pixel art drawn by `tools/generate_textures.py`. It needs Pillow; run
 `python3 tools/generate_textures.py` to redraw them.
+
+The Biomass Burner, Biomass and Block of Biomass textures and the Biomass Burner window are the Biomass Burner mod's
+own art. `tools/biomass_textures.py` makes the lit front from the normal one, and samples the original 572×574 Block
+of Biomass art down to 16×16 (Minecraft can't use the original size).
 
 ## License
 

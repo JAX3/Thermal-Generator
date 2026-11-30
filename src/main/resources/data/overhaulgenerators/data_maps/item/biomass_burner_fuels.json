@@ -1,0 +1,10 @@
+{
+  "values": {
+    "overhaulgenerators:biomass": {
+      "burn_time": 200
+    },
+    "overhaulgenerators:biomass_block": {
+      "burn_time": 1800
+    }
+  }
+}
