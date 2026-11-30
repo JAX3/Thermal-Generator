@@ -80,6 +80,7 @@ public class BiomassBurnerBlockEntity extends BlockEntity implements WorldlyCont
     private int outputLastTick;
     private int fuelRate = 1000, chargerEnergy = 1000, chargerFuel = 1000, coolerFuel = 1000, exhaustEnergy = 1000, watered;
     private boolean fansRunning;
+    private long coolerTurn;
     private int efficiency = 1000, chargerHeat = 1000, heatGain, cooling, boiledMilli;
     private int lastComparator = -1;
 
@@ -145,8 +146,14 @@ public class BiomassBurnerBlockEntity extends BlockEntity implements WorldlyCont
         cooling += UpgradeEffects.exhaustPassive(exhausts, h);
         if (running && UpgradeEffects.exhaustFanRuns(heatMilli, h)) cooling += UpgradeEffects.exhaustActive(exhausts, h);
         int rank = 0;
-        for (WaterCoolerBlockEntity cooler : coolers) {
+        long tick = coolerTurn++; // whose turn it is: one step a tick
+        for (int i = 0; i < coolers.size(); i++) {
+            WaterCoolerBlockEntity cooler = coolers.get(i);
             boolean hasWater = cooler.tank().getAmount() >= h.coolerWaterPerTick();
+            if (hasWater && !UpgradeEffects.coolerOnTurn(i, coolers.size(), tick, h)) {
+                cooler.report(false, 0); // resting this tick, while the other takes its turn
+                continue;
+            }
             if (hasWater && (running || heatMilli - cooling > 0)) {
                 cooler.tank().drain(h.coolerWaterPerTick());
                 int amount = UpgradeEffects.coolerCooling(rank++, h);

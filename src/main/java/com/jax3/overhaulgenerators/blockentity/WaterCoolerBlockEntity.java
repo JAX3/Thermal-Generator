@@ -32,7 +32,7 @@ import org.jspecify.annotations.Nullable;
 public class WaterCoolerBlockEntity extends BlockEntity implements MenuProvider {
     public static final int DATA_WATER = 0, DATA_CAPACITY = 1, DATA_WATER_PER_TICK = 2, DATA_COOLING = 3, DATA_LINK = 4,
             DATA_GEN_HEAT = 5, DATA_GEN_MAX_HEAT = 6, DATA_GEN_STATE = 7, DATA_GEN_STATUS = 8, DATA_COOLING_NOW = 9,
-            DATA_FUEL_SAVING = 10, DATA_NOMINAL_COOLING = 11, DATA_COUNT = 12;
+            DATA_FUEL_SAVING = 10, DATA_NOMINAL_COOLING = 11, DATA_REGEN = 12, DATA_COUNT = 13;
     /** {@link #DATA_LINK} values. */
     public static final int LINK_NONE = 0, LINK_ACTIVE = 1, LINK_OVER_LIMIT = 2;
 
@@ -41,6 +41,7 @@ public class WaterCoolerBlockEntity extends BlockEntity implements MenuProvider 
     private boolean coolingNow;
     private int coolingMilli;
     private int hissCooldown;
+    private int regenCarryMilli;
 
     public WaterCoolerBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.WATER_COOLER.get(), pos, state);
@@ -50,6 +51,23 @@ public class WaterCoolerBlockEntity extends BlockEntity implements MenuProvider 
     public CoolerTank tank() {
         tank.resize(TGConfig.settings().coolerCapacity());
         return tank;
+    }
+
+    /** Makes its own water, slowly ({@code waterMadePerTick}), fractions carried. */
+    public void serverTick() {
+        Settings s = TGConfig.settings();
+        if (s.coolerRegenMilli() <= 0) return;
+        CoolerTank t = tank();
+        if (t.room() <= 0) {
+            regenCarryMilli = 0;
+            return;
+        }
+        regenCarryMilli += s.coolerRegenMilli();
+        int whole = regenCarryMilli / 1000;
+        if (whole > 0) {
+            regenCarryMilli -= whole * 1000;
+            t.fill(whole);
+        }
     }
 
     /** Called by the generator each tick: whether it cooled with water this tick, and how much heat it took away. */
@@ -84,6 +102,7 @@ public class WaterCoolerBlockEntity extends BlockEntity implements MenuProvider 
             case DATA_COOLING_NOW -> link == LINK_ACTIVE && coolingNow ? 1 : 0;
             case DATA_FUEL_SAVING -> s.coolerFuelSavingPermille();
             case DATA_NOMINAL_COOLING -> s.coolerCoolingMilli();
+            case DATA_REGEN -> s.coolerRegenMilli();
             default -> 0;
         };
     }
@@ -93,12 +112,14 @@ public class WaterCoolerBlockEntity extends BlockEntity implements MenuProvider 
         super.loadAdditional(input);
         tank.resize(TGConfig.settings().coolerCapacity());
         tank.setAmount(input.getIntOr("water", 0));
+        regenCarryMilli = Math.max(0, input.getIntOr("regen_carry", 0));
     }
 
     @Override
     protected void saveAdditional(ValueOutput output) {
         super.saveAdditional(output);
         output.putInt("water", tank.getAmount());
+        output.putInt("regen_carry", regenCarryMilli);
     }
 
     @Override

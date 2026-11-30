@@ -55,6 +55,8 @@ public final class TGConfig {
     public static final ModConfigSpec.DoubleValue COOLER_DIMINISHING;
     public static final ModConfigSpec.BooleanValue COOLER_PASSIVE;
     public static final ModConfigSpec.DoubleValue COOLER_PASSIVE_COOLING;
+    public static final ModConfigSpec.DoubleValue COOLER_REGEN_PER_TICK;
+    public static final ModConfigSpec.BooleanValue COOLER_TAKE_TURNS;
 
     // Super Charger
     public static final ModConfigSpec.IntValue CHARGER_ENERGY_PERCENT;
@@ -193,6 +195,12 @@ public final class TGConfig {
                 .define("passiveCoolingEnabled", true);
         COOLER_PASSIVE_COOLING = b.comment("Heat a dry Water Cooler takes away per tick, if passiveCoolingEnabled.")
                 .defineInRange("passiveCoolingPerTick", 0.1, 0.0, 1_000_000.0);
+        COOLER_REGEN_PER_TICK = b.comment("Water each Water Cooler makes by itself per tick, in mB (it condenses it from the air), up to its capacity. 0 = none.",
+                        "The default is half of waterPerTick, so one cooler working every tick slowly runs dry.")
+                .defineInRange("waterMadePerTick", 0.5, 0.0, 10_000.0);
+        COOLER_TAKE_TURNS = b.comment("If true, a generator's Water Coolers take turns: each tick half of them (rounded up) cool, in rotation.",
+                        "With the default waterMadePerTick, two coolers then keep up with their own water use.")
+                .define("takeTurns", true);
         b.pop();
 
         b.comment("Super Charger: more FE per tick, but fuel burns faster and heat rises faster.").push("superCharger");

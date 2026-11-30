@@ -34,7 +34,9 @@ public record Settings(
         int chargerEnergyPermille, int chargerFuelPermille, int chargerHeatPermille, StackingMode chargerStacking, double chargerDiminishing,
         // Heat Exhaust
         int exhaustPassiveCoolingMilli, int exhaustActiveCoolingMilli, int exhaustActivePermille, int exhaustActiveEnergy,
-        double exhaustDiminishing, boolean exhaustParticles) {
+        double exhaustDiminishing, boolean exhaustParticles,
+        // Water Cooler water
+        int coolerRegenMilli, boolean coolerTakeTurns) {
 
     /** The maximum temperature in milli-degrees. */
     public int maxHeatMilli() {
@@ -88,7 +90,8 @@ public record Settings(
                 r.e(TGConfig.CHARGER_STACKING), r.d(TGConfig.CHARGER_DIMINISHING),
                 milli(r.d(TGConfig.EXHAUST_PASSIVE_COOLING)), milli(r.d(TGConfig.EXHAUST_ACTIVE_COOLING)),
                 r.i(TGConfig.EXHAUST_ACTIVE_PERCENT) * 10, r.i(TGConfig.EXHAUST_ACTIVE_ENERGY), r.d(TGConfig.EXHAUST_DIMINISHING),
-                r.b(TGConfig.EXHAUST_PARTICLES));
+                r.b(TGConfig.EXHAUST_PARTICLES),
+                milli(r.d(TGConfig.COOLER_REGEN_PER_TICK)), r.b(TGConfig.COOLER_TAKE_TURNS));
     }
 
     /** Six thresholds, the first 0, each above the one before, none over 100%. */
@@ -163,10 +166,14 @@ public record Settings(
         public StackingMode chargerStacking;
         public double chargerDiminishing, coolerDiminishing, exhaustDiminishing;
         public int[] thresholdsPermille, efficienciesPermille;
+        public int coolerRegenMilli;
+        public boolean coolerTakeTurns;
 
         private Builder(Settings s) {
             this.s = s;
             thresholdsPermille = s.thresholdsPermille;
+            coolerRegenMilli = s.coolerRegenMilli;
+            coolerTakeTurns = s.coolerTakeTurns;
             efficienciesPermille = s.efficienciesPermille;
             baseEnergyPerTick = s.baseEnergyPerTick;
             energyCapacity = s.energyCapacity;
@@ -207,7 +214,8 @@ public record Settings(
                     s.maxHeatExhausts, s.coolerCapacity, coolerWaterPerTick, coolerCoolingMilli, s.coolerFuelSavingPermille,
                     coolerDiminishing, coolerPassive, coolerPassiveCoolingMilli, s.chargerEnergyPermille, s.chargerFuelPermille,
                     s.chargerHeatPermille, chargerStacking, chargerDiminishing, exhaustPassiveCoolingMilli, exhaustActiveCoolingMilli,
-                    exhaustActivePermille, exhaustActiveEnergy, exhaustDiminishing, s.exhaustParticles);
+                    exhaustActivePermille, exhaustActiveEnergy, exhaustDiminishing, s.exhaustParticles,
+                    coolerRegenMilli, coolerTakeTurns);
         }
     }
 }

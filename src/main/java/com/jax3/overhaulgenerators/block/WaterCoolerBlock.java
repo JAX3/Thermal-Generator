@@ -13,6 +13,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUtils;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -41,6 +43,14 @@ public class WaterCoolerBlock extends UpgradeBlock implements EntityBlock {
     @Override
     public @Nullable BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
         return new WaterCoolerBlockEntity(pos, state);
+    }
+
+    /** It makes its own water slowly, attached or not. */
+    @Override
+    @SuppressWarnings("unchecked")
+    public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+        if (level.isClientSide() || type != com.jax3.overhaulgenerators.registry.ModBlockEntities.WATER_COOLER.get()) return null;
+        return (l, pos, s, be) -> ((WaterCoolerBlockEntity) be).serverTick();
     }
 
     @Override

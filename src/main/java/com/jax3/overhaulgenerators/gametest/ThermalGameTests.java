@@ -56,6 +56,8 @@ public final class ThermalGameTests {
         FUNCTIONS.register("condenser_returns_water", () -> TurbineTests::condenserReturnsWater);
         FUNCTIONS.register("turbine_survives_save_and_load", () -> TurbineTests::turbineSurvivesSaveAndLoad);
         FUNCTIONS.register("stack_settles_as_planned", () -> TurbineTests::stackSettlesAsPlanned);
+        FUNCTIONS.register("water_cooler_makes_its_own_water", () -> UpgradeTests::waterCoolerMakesItsOwnWater);
+        FUNCTIONS.register("two_water_coolers_keep_up", () -> UpgradeTests::twoWaterCoolersKeepUp);
         FUNCTIONS.register("biomass_recipes_load", () -> BiomassTests::recipesLoad);
         FUNCTIONS.register("super_charger_boosts_burner", () -> BiomassTests::superChargerBoostsBurner);
         FUNCTIONS.register("water_cooler_saves_biomass", () -> BiomassTests::waterCoolerSavesBiomass);

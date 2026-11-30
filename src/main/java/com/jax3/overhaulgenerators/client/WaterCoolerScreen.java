@@ -86,6 +86,9 @@ public class WaterCoolerScreen extends AbstractContainerScreen<WaterCoolerMenu> 
         if (isHovering(TANK_X - 1, TANK_Y - 1, TANK_W + 2, TANK_H + 2, mouseX, mouseY)) {
             lines.add(Component.translatable("gui.overhaulgenerators.cooler.water", Format.grouped(menu.water()), Format.grouped(menu.capacity())).withColor(WATER_TEXT));
             lines.add(Component.translatable("gui.overhaulgenerators.cooler.water.desc").withStyle(ChatFormatting.GRAY));
+            lines.add(Component.translatable("gui.overhaulgenerators.cooler.makes", Format.milli(menu.value(WaterCoolerBlockEntity.DATA_REGEN)))
+                    .withColor(WATER_TEXT));
+            lines.add(Component.translatable("gui.overhaulgenerators.cooler.turns").withStyle(ChatFormatting.DARK_GRAY));
         } else if (isHovering(TEXT_X, 31, 120, 10, mouseX, mouseY)) {
             lines.add(Component.translatable("gui.overhaulgenerators.cooler.cooling.desc", Format.milli(menu.value(WaterCoolerBlockEntity.DATA_NOMINAL_COOLING)))
                     .withStyle(ChatFormatting.GRAY));

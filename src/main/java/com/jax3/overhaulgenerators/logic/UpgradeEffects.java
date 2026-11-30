@@ -56,6 +56,16 @@ public final class UpgradeEffects {
         return (int) Math.max(1L, factor);
     }
 
+    /**
+     * Whether the {@code index}-th of {@code count} Water Coolers cools on game tick {@code tick}. With taking turns,
+     * half of them (rounded up) cool each tick, in rotation: one cooler every tick, two in turn, three two at a time.
+     */
+    public static boolean coolerOnTurn(int index, int count, long tick, Settings s) {
+        if (!s.coolerTakeTurns() || count <= 1) return true;
+        int working = (count + 1) / 2;
+        return Math.floorMod(index + tick, count) < working;
+    }
+
     /** Heat the k-th Water Cooler with water takes away per tick. */
     public static int coolerCooling(int k, Settings s) {
         return weighted(s.coolerCoolingMilli(), s.coolerDiminishing(), k);

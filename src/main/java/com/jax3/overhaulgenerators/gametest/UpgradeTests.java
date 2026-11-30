@@ -151,4 +151,51 @@ final class UpgradeTests {
         helper.assertValueEqual(helper.getBlockEntity(pos, WaterCoolerBlockEntity.class).tank().getAmount(), 2500, "water in the tank");
         helper.succeed();
     }
+
+    /** A Water Cooler makes its own water: waterMadePerTick, fractions carried, up to its capacity. */
+    static void waterCoolerMakesItsOwnWater(GameTestHelper helper) {
+        Settings s = TGConfig.settings();
+        BlockPos pos = new BlockPos(1, 1, 1);
+        helper.setBlock(pos, ModBlocks.WATER_COOLER.get().defaultBlockState());
+        WaterCoolerBlockEntity cooler = helper.getBlockEntity(pos, WaterCoolerBlockEntity.class);
+        for (int i = 0; i < 100; i++) cooler.serverTick();
+        helper.assertValueEqual(cooler.tank().getAmount(), (int) (100L * s.coolerRegenMilli() / 1000), "water made in 100 ticks");
+        cooler.tank().setAmount(cooler.tank().capacity());
+        cooler.serverTick();
+        helper.assertValueEqual(cooler.tank().getAmount(), cooler.tank().capacity(), "never over capacity");
+        helper.succeed();
+    }
+
+    /** Taking turns: one cooler working every tick slowly runs dry; two keep up with their own water use. */
+    static void twoWaterCoolersKeepUp(GameTestHelper helper) {
+        Settings s = TGConfig.settings();
+        ThermalGeneratorBlockEntity gen = generator(helper);
+        BlockPos a = attach(helper, ModBlocks.WATER_COOLER.get(), Direction.UP);
+        WaterCoolerBlockEntity first = helper.getBlockEntity(a, WaterCoolerBlockEntity.class);
+        first.tank().setAmount(4_000);
+        int hot = s.maxHeatMilli() * 6 / 10;
+        // One cooler: it cools every tick, using waterPerTick and making waterMadePerTick.
+        for (int i = 0; i < 1_000; i++) {
+            gen.setHeatMilli(hot);
+            gen.serverTick();
+            first.serverTick();
+        }
+        long oneNet = 1_000L * s.coolerRegenMilli() / 1000 - 1_000L * s.coolerWaterPerTick();
+        helper.assertValueEqual(first.tank().getAmount(), (int) (4_000 + oneNet), "one cooler's water after 1,000 ticks");
+        helper.assertTrue(oneNet < 0, "one cooler should run dry slowly");
+        // Two coolers: they take turns, so each uses half of what it would, and keeps up.
+        BlockPos b = attach(helper, ModBlocks.WATER_COOLER.get(), Direction.NORTH);
+        WaterCoolerBlockEntity second = helper.getBlockEntity(b, WaterCoolerBlockEntity.class);
+        first.tank().setAmount(4_000);
+        second.tank().setAmount(4_000);
+        for (int i = 0; i < 1_000; i++) {
+            gen.setHeatMilli(hot);
+            gen.serverTick();
+            first.serverTick();
+            second.serverTick();
+        }
+        helper.assertTrue(Math.abs(first.tank().getAmount() - 4_000) <= 1, "first cooler should keep up, has " + first.tank().getAmount());
+        helper.assertTrue(Math.abs(second.tank().getAmount() - 4_000) <= 1, "second cooler should keep up, has " + second.tank().getAmount());
+        helper.succeed();
+    }
 }

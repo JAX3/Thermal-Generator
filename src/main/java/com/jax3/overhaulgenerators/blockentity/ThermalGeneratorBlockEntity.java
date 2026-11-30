@@ -77,6 +77,7 @@ public class ThermalGeneratorBlockEntity extends BlockEntity implements WorldlyC
     private int outputLastTick, efficiency = 1000, fuelRate = 1000, heatGain, cooling, watered;
     private int chargerEnergy = 1000, chargerFuel = 1000, chargerHeat = 1000, coolerFuel = 1000;
     private boolean fanRunning;
+    private long coolerTurn;
     private int boiledMilli;
 
     // Attachment, recounted only when a neighbour changes.
@@ -147,8 +148,14 @@ public class ThermalGeneratorBlockEntity extends BlockEntity implements WorldlyC
                 && energy.use((int) Math.min(Integer.MAX_VALUE, (long) s.exhaustActiveEnergy() * exhausts));
         if (fan) cooling += UpgradeEffects.exhaustActive(exhausts, s);
         int rank = 0;
-        for (WaterCoolerBlockEntity cooler : coolers) {
+        long tick = coolerTurn++; // whose turn it is: one step a tick
+        for (int i = 0; i < coolers.size(); i++) {
+            WaterCoolerBlockEntity cooler = coolers.get(i);
             boolean hasWater = cooler.tank().getAmount() >= s.coolerWaterPerTick();
+            if (hasWater && !UpgradeEffects.coolerOnTurn(i, coolers.size(), tick, s)) {
+                cooler.report(false, 0); // resting this tick, while the other takes its turn
+                continue;
+            }
             if (hasWater && heatMilli - cooling > 0) {
                 cooler.tank().drain(s.coolerWaterPerTick());
                 int amount = UpgradeEffects.coolerCooling(rank++, s);
