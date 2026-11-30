@@ -21,6 +21,12 @@ public interface UpgradeHost {
     /** Whether the Boiler at {@code pos} is mounted on it and within the limit. */
     boolean isActiveBoiler(BlockPos pos);
 
+    /** Its working Boilers, in face order. */
+    java.util.List<BlockPos> activeBoilers();
+
+    /** Its FE buffer (Boilers pay for their feed pumps from it). */
+    GeneratorEnergy energy();
+
     /** The heat settings it runs with (the Boiler's boil point is a share of their maximum temperature). */
     com.jax3.overhaulgenerators.config.Settings heatSettings();
 

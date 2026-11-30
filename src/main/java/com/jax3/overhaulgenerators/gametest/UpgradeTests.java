@@ -194,8 +194,11 @@ final class UpgradeTests {
             first.serverTick();
             second.serverTick();
         }
-        helper.assertTrue(Math.abs(first.tank().getAmount() - 4_000) <= 1, "first cooler should keep up, has " + first.tank().getAmount());
-        helper.assertTrue(Math.abs(second.tank().getAmount() - 4_000) <= 1, "second cooler should keep up, has " + second.tank().getAmount());
+        // Each cools every other tick: it uses 500 × waterPerTick and makes 1,000 × waterMadePerTick.
+        int expected = 4_000 + (int) (1_000L * s.coolerRegenMilli() / 1000) - 500 * s.coolerWaterPerTick();
+        helper.assertTrue(expected >= 4_000, "with the default numbers two coolers should keep up");
+        helper.assertTrue(Math.abs(first.tank().getAmount() - expected) <= 1, "first cooler: expected " + expected + ", has " + first.tank().getAmount());
+        helper.assertTrue(Math.abs(second.tank().getAmount() - expected) <= 1, "second cooler: expected " + expected + ", has " + second.tank().getAmount());
         helper.succeed();
     }
 }

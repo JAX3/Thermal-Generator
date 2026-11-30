@@ -168,7 +168,7 @@ public class ThermalGeneratorBlockEntity extends BlockEntity implements WorldlyC
             }
         }
         // Boilers last: they take only what is still over their boil point after all the other cooling.
-        int boiled = BoilerBlockEntity.boilAll(level, upgrades.boilers(), heatMilli - cooling, s);
+        int boiled = BoilerBlockEntity.boilAll(level, upgrades.boilers(), heatMilli - cooling, energy, s);
         cooling += boiled;
         boiledMilli = boiled;
         // 9. Clamp and shutdown latch.
@@ -258,6 +258,11 @@ public class ThermalGeneratorBlockEntity extends BlockEntity implements WorldlyC
     @Override
     public boolean accepts(UpgradeType type) {
         return true;
+    }
+
+    @Override
+    public List<BlockPos> activeBoilers() {
+        return upgrades.boilers();
     }
 
     @Override
@@ -374,6 +379,7 @@ public class ThermalGeneratorBlockEntity extends BlockEntity implements WorldlyC
         return status;
     }
 
+    @Override
     public GeneratorEnergy energy() {
         return energy;
     }

@@ -37,6 +37,10 @@ final class BoilerTests {
         helper.setBlock(pos, ModBlocks.BOILER.get().defaultBlockState().setValue(BoilerBlock.FACING, face));
         BoilerBlockEntity boiler = helper.getBlockEntity(pos, BoilerBlockEntity.class);
         boiler.water().setAmount(water);
+        // Boilers pay for their feed pumps from the generator's buffer: give it plenty.
+        if (helper.getLevel().getBlockEntity(helper.absolutePos(GEN)) instanceof com.jax3.overhaulgenerators.blockentity.UpgradeHost host) {
+            host.energy().set(host.energy().getCapacity());
+        }
         return boiler;
     }
 
@@ -167,6 +171,41 @@ final class BoilerTests {
         helper.assertValueEqual(boiler.water().getAmount(), 1_000, "water");
         helper.assertTrue(boiler.getItem(BoilerBlockEntity.SLOT_OUT).is(Items.BUCKET), "the empty bucket should be in the out slot");
         helper.assertTrue(boiler.getItem(BoilerBlockEntity.SLOT_IN).isEmpty(), "in slot empty");
+        helper.succeed();
+    }
+
+    /** With no FE in the generator's buffer a Boiler doesn't boil; with it, it pays energyPerTick a tick it boils. */
+    static void boilerNeedsPower(GameTestHelper helper) {
+        Settings s = TGConfig.settings();
+        BoilerSettings b = TGConfig.boiler();
+        ThermalGeneratorBlockEntity gen = generator(helper);
+        BoilerBlockEntity boiler = boiler(helper, Direction.EAST, 4_000);
+        int hot = b.boilPointMilli(s) + 100_000;
+        gen.energy().set(0);
+        gen.setHeatMilli(hot);
+        tick(gen, 1);
+        helper.assertValueEqual(boiler.status(), b.energyPerTick() > 0 ? BoilerBlockEntity.Status.NO_POWER : BoilerBlockEntity.Status.BOILING, "status with no FE");
+        helper.assertValueEqual(boiler.takenMilli(), b.energyPerTick() > 0 ? 0 : boiler.takenMilli(), "heat taken with no FE");
+        gen.energy().set(1_000);
+        gen.setHeatMilli(hot);
+        tick(gen, 1);
+        helper.assertValueEqual(boiler.status(), BoilerBlockEntity.Status.BOILING, "status with FE");
+        helper.assertValueEqual(gen.energy().getEnergy(), 1_000 - b.energyPerTick(), "FE after one tick of boiling");
+        helper.succeed();
+    }
+
+    /** A Water Cooler with a full tank sends the water it makes to its generator's Boiler. */
+    static void coolerFeedsBoiler(GameTestHelper helper) {
+        Settings s = TGConfig.settings();
+        generator(helper);
+        BoilerBlockEntity boiler = boiler(helper, Direction.EAST, 1_000);
+        BlockPos coolerPos = UpgradeTests.attach(helper, ModBlocks.WATER_COOLER.get(), Direction.UP);
+        WaterCoolerBlockEntity cooler = helper.getBlockEntity(coolerPos, WaterCoolerBlockEntity.class);
+        cooler.tank().setAmount(cooler.tank().capacity());
+        for (int i = 0; i < 400; i++) cooler.serverTick();
+        int made = (int) (400L * s.coolerRegenMilli() / 1000);
+        helper.assertValueEqual(cooler.tank().getAmount(), cooler.tank().capacity(), "the cooler stays full");
+        helper.assertValueEqual(boiler.water().getAmount(), 1_000 + made, "water the boiler got");
         helper.succeed();
     }
 

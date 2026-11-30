@@ -58,7 +58,8 @@ public class BoilerBlockEntity extends BlockEntity implements WorldlyContainer, 
 
     /** What it did this tick (its window's status line). */
     public enum Status {
-        BOILING(0xFF5FD35F), BELOW_BOIL_POINT(0xFFAEB4C6), STEAM_FULL(0xFF5DA9FF), NO_WATER(0xFFF2B33D), NOT_ATTACHED(0xFF7F7F7F);
+        BOILING(0xFF5FD35F), BELOW_BOIL_POINT(0xFFAEB4C6), STEAM_FULL(0xFF5DA9FF), NO_WATER(0xFFF2B33D), NOT_ATTACHED(0xFF7F7F7F),
+        NO_POWER(0xFFE8412C);
 
         private static final Status[] VALUES = values();
         public final int color;
@@ -129,6 +130,14 @@ public class BoilerBlockEntity extends BlockEntity implements WorldlyContainer, 
      * its water and steam room allow, and makes steam from it. Returns the heat taken, in milli-degrees.
      */
     public int boil(int excessMilli, int maxMilli, BoilerSettings b) {
+        return boil(excessMilli, maxMilli, b, null);
+    }
+
+    /**
+     * As {@link #boil(int, int, BoilerSettings)}, paying its feed pump's {@code energyPerTick} from {@code power} (the
+     * generator's buffer) on a tick it boils; without the FE it doesn't boil. {@code null} power means free (tests).
+     */
+    public int boil(int excessMilli, int maxMilli, BoilerSettings b, @Nullable GeneratorEnergy power) {
         // Its one generator calls this once a tick, so each call is that tick's boiling.
         lastBoilTick = level == null ? 0 : level.getGameTime();
         takenMilli = 0;
@@ -158,6 +167,10 @@ public class BoilerBlockEntity extends BlockEntity implements WorldlyContainer, 
             status = venting || roomMilli > 0 ? Status.NO_WATER : Status.STEAM_FULL;
             return 0;
         }
+        if (power != null && b.energyPerTick() > 0 && !power.use(b.energyPerTick())) {
+            status = Status.NO_POWER;
+            return 0;
+        }
         long made = taken * b.steamPerHeat();
         // Steam: whole mB into the tank, the fraction carried (the safety valve vents what doesn't fit).
         long steamTotal = steamCarryMilli + made;
@@ -181,7 +194,7 @@ public class BoilerBlockEntity extends BlockEntity implements WorldlyContainer, 
      * kind of cooling. Each Boiler in turn takes from what the ones before left over the boil point, the k-th up to
      * {@code maxHeatPerTick × diminishingReturnsᵏ}. Returns the total heat taken.
      */
-    public static int boilAll(Level level, List<BlockPos> boilers, int remainingMilli, Settings heat) {
+    public static int boilAll(Level level, List<BlockPos> boilers, int remainingMilli, @Nullable GeneratorEnergy power, Settings heat) {
         if (boilers.isEmpty()) return 0;
         BoilerSettings b = TGConfig.boiler();
         int boilPoint = b.boilPointMilli(heat);
@@ -190,12 +203,12 @@ public class BoilerBlockEntity extends BlockEntity implements WorldlyContainer, 
         for (BlockPos pos : boilers) {
             if (!(level.getBlockEntity(pos) instanceof BoilerBlockEntity boiler)) continue;
             int max = (int) Math.min(Integer.MAX_VALUE, Math.round(b.maxHeatPerTickMilli() * Math.pow(b.diminishing(), k++)));
-            total += boiler.boil(remainingMilli - total - boilPoint, max, b);
+            total += boiler.boil(remainingMilli - total - boilPoint, max, b, power);
         }
         return total;
     }
 
-    /** Condensate from the Turbine above (milli-mB of water); returns how much fitted, the rest drips away. */
+    /** Water coming in from the Turbine's condenser or the Water Coolers (milli-mB), for its window. */
     public void acceptCondensate(int milli) {
         returnedMilli += milli;
     }

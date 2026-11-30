@@ -20,7 +20,7 @@ so a world made with 1.0.0 loses that version's blocks.
 | Block | What it does |
 |---|---|
 | **Thermal Generator** | Burns anything a furnace burns, modded fuels included, into FE (80 FE/t by default). It has a 100,000 FE buffer and pushes up to 1,000 FE/t into neighbours. |
-| **Water Cooler** (half-slab) | Holds 8,000 mB of water. While it has water it takes away 0.4 heat/t (using 1 mB/t) and makes fuel burn 10% slower. It makes 0.5 mB/t of its own water, and a generator's coolers take turns, so one runs dry slowly and two keep up. |
+| **Water Cooler** (half-slab) | Holds 8,000 mB of water. While it has water it takes away 0.4 heat/t (using 1 mB/t) and makes fuel burn 10% slower. It makes 0.75 mB/t of its own water, and a generator's coolers take turns, so one runs dry slowly and two keep up; a full cooler's spare water goes to the generator's Boilers. |
 | **Super Charger** (half-slab) | +75% FE per tick, but fuel burns 50% faster and the generator makes 60% more heat. |
 | **Heat Exhaust** (half-slab) | Vents 0.2 heat/t all the time. Above 50% heat its fan vents 0.4 more, using 20 FE/t from the buffer. |
 | **Biomass Burner** | Burns Biomass into FE (40 FE/t by default). It has a 50,000 FE buffer and pushes up to 500 FE/t into neighbours. It heats up gently and keeps full efficiency until Hot. |
@@ -75,11 +75,15 @@ Each extra upgrade of a kind works with diminishing returns: the k-th one counts
 Coolers, 0.8 for Super Chargers and 0.75 for Heat Exhausts by default). Super Chargers can stack additively or
 multiplicatively.
 
-Water Coolers make their own water slowly: 0.5 mB/t each (`waterCooler.waterMadePerTick`), whether attached or not,
-up to their capacity. A generator's coolers take turns (`takeTurns`): each tick half of them (rounded up) cool, in
-rotation, while the rest rest. One cooler cools every tick, using 1 mB/t against the 0.5 it makes, so it slowly runs
-dry; two cool one at a time, each using what it makes, so they keep up for good. Fuel saving counts every cooler
-with water, cooling or resting.
+Water Coolers make their own water: 0.75 mB/t each (`waterCooler.waterMadePerTick`), whether attached or not. A
+generator's coolers take turns (`takeTurns`): each tick half of them (rounded up) cool, in rotation, while the rest
+rest. One cooler cools every tick, using 1 mB/t against the 0.75 it makes, so it slowly runs dry; two cool one at a
+time, each using 0.5 mB/t, so they keep up and have 0.25 mB/t each to spare. A cooler fills its own tank first; once
+it's full, the water it makes goes to the generator's Boiler with the least water. Two full coolers give a Boiler
+0.5 mB/t, more than a Boiler with a Turbine on it needs (about 0.24 mB/t), so it never runs dry. Coolers cool before
+Boilers, though, so they can hold a generator under the boil point: give it a Super Charger too, whose extra heat the
+Boiler then turns into steam. Fuel saving counts
+every cooler with water, cooling or resting.
 
 Water Coolers also fill from water buckets or any pipe (they have a fluid capability), and an empty bucket takes 1,000 mB
 back out. A broken Water Cooler keeps its water. Right-click one with an empty hand to see its window: its water,
@@ -172,8 +176,10 @@ This is also written in the Javadoc of `logic/HeatModel.java`.
   taken  = min(0.3 × 0.85ᵏ, excess, room for the steam, water left)      (k-th Boiler on the generator)
   steam  = taken × 20 mB                water used = steam ÷ 10
   ```
-- **Water:** buckets (right-click, or the window's bucket slot) or pipes on any side but the top. It keeps its water
-  when broken.
+- **Water:** buckets (right-click, or the window's bucket slot), pipes on any side but the top, the Turbine's
+  condenser, and the generator's Water Coolers once their own tanks are full. It keeps its water when broken.
+- **Power:** its feed pump takes 5 FE/t (`boiler.energyPerTick`) from the generator's buffer on every tick it boils.
+  With no FE there, it doesn't boil (status *No power*). A Turbine on it makes far more than that.
 - **Steam:** goes up out of its top into the Steam Turbine (or anything above that takes it). If the steam can't go
   anywhere and the tank fills, it stops taking heat and the generator gets hotter. The `safetyValve` option vents it
   instead.
@@ -311,7 +317,7 @@ You need JDK 25. Gradle and the toolchain are fetched by the wrapper.
 ./gradlew build
 ```
 
-The jar is `build/libs/overhaulgenerators-1.4.0-mc26.1.2.jar`.
+The jar is `build/libs/overhaulgenerators-1.5.0-mc26.1.2.jar`.
 
 ```bash
 ./gradlew packageZip
@@ -343,7 +349,8 @@ set up by ModDevGradle.
 - hopper rules and fuel overrides;
 - save and load;
 - each upgrade's effect, limits, attachment direction and removal;
-- Water Coolers making their own water, and two of them keeping up by taking turns;
+- Water Coolers making their own water, two of them keeping up by taking turns, and a full cooler feeding a Boiler;
+- a Boiler needing FE from its generator to boil;
 - Water Cooler pipes;
 - the Biomass Burner's exact FE, the Block of Biomass's burn time, Biomass-only input, pausing when full, its own
   ticker and lit front, save and load, and the Biomass recipes;

@@ -165,7 +165,7 @@ public class BiomassBurnerBlockEntity extends BlockEntity implements WorldlyCont
                 cooler.report(false, amount);
             }
         }
-        boiledMilli = BoilerBlockEntity.boilAll(level, upgrades.boilers(), heatMilli - cooling, h);
+        boiledMilli = BoilerBlockEntity.boilAll(level, upgrades.boilers(), heatMilli - cooling, energy, h);
         cooling += boiledMilli;
         heatMilli = (int) Math.max(0, Math.min((long) h.maxHeatMilli(), (long) heatMilli - cooling));
         shutdown = HeatModel.shutdown(shutdown, heatMilli, h);
@@ -216,6 +216,11 @@ public class BiomassBurnerBlockEntity extends BlockEntity implements WorldlyCont
     @Override
     public boolean accepts(UpgradeType type) {
         return true;
+    }
+
+    @Override
+    public List<BlockPos> activeBoilers() {
+        return upgrades.boilers();
     }
 
     @Override
@@ -362,6 +367,7 @@ public class BiomassBurnerBlockEntity extends BlockEntity implements WorldlyCont
         return fuelRate;
     }
 
+    @Override
     public GeneratorEnergy energy() {
         return energy;
     }

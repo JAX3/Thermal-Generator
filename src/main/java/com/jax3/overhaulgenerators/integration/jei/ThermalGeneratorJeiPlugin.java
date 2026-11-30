@@ -54,7 +54,8 @@ public class ThermalGeneratorJeiPlugin implements IModPlugin {
         var b = TGConfig.boiler();
         registration.addRecipes(TurbineCategory.TYPE, List.of(new TurbineCategory.Entry(b)));
         registration.addItemStackInfo(new ItemStack(ModItems.BOILER.get()), Component.translatable("jei.overhaulgenerators.info.boiler",
-                b.maxBoilers(), Format.percent(b.boilPointPermille()), Format.milli(b.maxHeatPerTickMilli()), Format.grouped(b.steamPerHeat())));
+                b.maxBoilers(), Format.percent(b.boilPointPermille()), Format.milli(b.maxHeatPerTickMilli()), Format.grouped(b.steamPerHeat()),
+                Format.grouped(b.energyPerTick())));
         registration.addItemStackInfo(new ItemStack(ModItems.STEAM_TURBINE.get()), Component.translatable("jei.overhaulgenerators.info.steam_turbine",
                 Format.grouped(b.turbineRatedEnergy()), Format.grouped(b.turbineMaxSteamPerTick()), Format.percent(b.condenserPermille())));
         registration.addItemStackInfo(new ItemStack(ModItems.BIOMASS_BURNER.get()), Component.translatable("jei.overhaulgenerators.info.biomass_burner"));

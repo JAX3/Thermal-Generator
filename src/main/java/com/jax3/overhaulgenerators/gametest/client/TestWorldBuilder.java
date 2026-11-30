@@ -197,7 +197,14 @@ public final class TestWorldBuilder {
         ThermalGeneratorBlockEntity steamGen = generator(level, s7);
         steamGen.setItem(ThermalGeneratorBlockEntity.SLOT_FUEL, new ItemStack(Items.COAL, 64));
         boilerAndTurbine(level, s7.east(), Direction.EAST);
-        label(server, -19.5, sz, "Thermal Generator, Boiler, Steam Turbine", "#DDE1E6", 4.2);
+        // Two Water Coolers taking turns, with water to spare for the Boiler, and a Super Charger: coolers cool before
+        // Boilers, so without its extra heat the coolers would hold the generator under the boil point.
+        attach(level, s7, ModBlocks.SUPER_CHARGER.get(), Direction.NORTH);
+        attach(level, s7, ModBlocks.WATER_COOLER.get(), Direction.WEST);
+        attach(level, s7, ModBlocks.WATER_COOLER.get(), Direction.UP);
+        water(level, s7.west(), 8_000);
+        water(level, s7.above(), 8_000);
+        label(server, -19.5, sz, "Super Charger, two Water Coolers, Boiler, Steam Turbine", "#DDE1E6", 4.2);
         // 8. A Super-Charged generator driving two Boilers and Turbines, a Heat Exhaust on top.
         BlockPos s8 = at(-4, 0, sz);
         ThermalGeneratorBlockEntity driven = generator(level, s8);
@@ -225,6 +232,15 @@ public final class TestWorldBuilder {
      * and water last.
      */
     private static void keepRunningWhenFull() {
+        // The world's config is the instance's with three changes, so the instance's must be the defaults.
+        for (var value : new net.neoforged.neoforge.common.ModConfigSpec.ConfigValue<?>[]{
+                com.jax3.overhaulgenerators.config.TGConfig.COOLER_REGEN_PER_TICK, com.jax3.overhaulgenerators.config.TGConfig.BOILER_ENERGY_PER_TICK,
+                com.jax3.overhaulgenerators.config.TGConfig.BASE_ENERGY_PER_TICK, com.jax3.overhaulgenerators.config.TGConfig.BOILER_BOIL_POINT_PERCENT}) {
+            if (!value.get().equals(value.getDefault())) {
+                OverhaulGenerators.LOGGER.error("Test world: run/config/overhaulgenerators-server.toml isn't the defaults ({} = {}); delete it and rebuild",
+                        value.getPath(), value.get());
+            }
+        }
         // This session runs with them...
         com.jax3.overhaulgenerators.config.TGConfig.override(com.jax3.overhaulgenerators.config.TGConfig.settings().with(x -> {
             x.pauseWhenFull = false;

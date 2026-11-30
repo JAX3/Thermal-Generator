@@ -98,6 +98,7 @@ public final class TGConfig {
     public static final ModConfigSpec.IntValue BOILER_STEAM_CAPACITY;
     public static final ModConfigSpec.DoubleValue BOILER_DIMINISHING;
     public static final ModConfigSpec.BooleanValue BOILER_SAFETY_VALVE;
+    public static final ModConfigSpec.IntValue BOILER_ENERGY_PER_TICK;
 
     // Steam Turbine
     public static final ModConfigSpec.IntValue TURBINE_MAX_STEAM_PER_TICK;
@@ -196,9 +197,10 @@ public final class TGConfig {
                 .define("passiveCoolingEnabled", true);
         COOLER_PASSIVE_COOLING = b.comment("Heat a dry Water Cooler takes away per tick, if passiveCoolingEnabled.")
                 .defineInRange("passiveCoolingPerTick", 0.1, 0.0, 1_000_000.0);
-        COOLER_REGEN_PER_TICK = b.comment("Water each Water Cooler makes by itself per tick, in mB (it condenses it from the air), up to its capacity. 0 = none.",
-                        "The default is half of waterPerTick, so one cooler working every tick slowly runs dry.")
-                .defineInRange("waterMadePerTick", 0.5, 0.0, 10_000.0);
+        COOLER_REGEN_PER_TICK = b.comment("Water each Water Cooler makes by itself per tick, in mB (it condenses it from the air). 0 = none.",
+                        "It fills its own tank first; once that is full, the water goes to its generator's Boilers.",
+                        "The default is less than waterPerTick, so one cooler working every tick slowly runs dry; two taking turns keep up and have water to spare.")
+                .defineInRange("waterMadePerTick", 0.75, 0.0, 10_000.0);
         COOLER_TAKE_TURNS = b.comment("If true, a generator's Water Coolers take turns: each tick half of them (rounded up) cool, in rotation.",
                         "With the default waterMadePerTick, two coolers then keep up with their own water use.")
                 .define("takeTurns", true);
@@ -289,6 +291,8 @@ public final class TGConfig {
                 .defineInRange("diminishingReturns", 0.85, 0.0, 1.0);
         BOILER_SAFETY_VALVE = b.comment("If true, a Boiler whose steam tank is full keeps boiling and vents the steam; if false it stops taking heat.")
                 .define("safetyValve", false);
+        BOILER_ENERGY_PER_TICK = b.comment("FE per tick a Boiler takes from its generator's buffer while it boils (its feed pump). Without it, it doesn't boil. 0 = free.")
+                .defineInRange("energyPerTick", 5, 0, 1_000_000);
         b.pop();
 
         b.comment("The Steam Turbine: two blocks tall, standing on a Boiler (or fed steam by pipe). Steam sets how fast its rotor wants to",

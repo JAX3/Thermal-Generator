@@ -42,6 +42,7 @@ public class WaterCoolerBlockEntity extends BlockEntity implements MenuProvider 
     private int coolingMilli;
     private int hissCooldown;
     private int regenCarryMilli;
+    private long givenMilli;
 
     public WaterCoolerBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.WATER_COOLER.get(), pos, state);
@@ -53,21 +54,51 @@ public class WaterCoolerBlockEntity extends BlockEntity implements MenuProvider 
         return tank;
     }
 
-    /** Makes its own water, slowly ({@code waterMadePerTick}), fractions carried. */
+    /**
+     * Makes its own water, slowly ({@code waterMadePerTick}), fractions carried. It fills its own tank first; once that
+     * is full, the water goes to the Boiler with the least water on the generator it's attached to (none: it's lost).
+     */
     public void serverTick() {
         Settings s = TGConfig.settings();
-        if (s.coolerRegenMilli() <= 0) return;
-        CoolerTank t = tank();
-        if (t.room() <= 0) {
-            regenCarryMilli = 0;
-            return;
-        }
+        if (s.coolerRegenMilli() <= 0 || level == null) return;
         regenCarryMilli += s.coolerRegenMilli();
         int whole = regenCarryMilli / 1000;
-        if (whole > 0) {
-            regenCarryMilli -= whole * 1000;
-            t.fill(whole);
+        if (whole <= 0) return;
+        regenCarryMilli -= whole * 1000;
+        CoolerTank t = tank();
+        int kept = Math.min(whole, t.room());
+        if (kept > 0) t.fill(kept);
+        int spare = whole - kept;
+        if (spare > 0) {
+            BoilerBlockEntity boiler = thirstiestBoiler();
+            if (boiler != null) {
+                int fitted = Math.min(spare, boiler.water().room());
+                if (fitted > 0) {
+                    boiler.water().fill(fitted);
+                    boiler.acceptCondensate(fitted * 1000);
+                    givenMilli += fitted * 1000;
+                }
+            }
         }
+    }
+
+    /** The Boiler with the least water on the generator this cooler is attached to and working on. */
+    private @Nullable BoilerBlockEntity thirstiestBoiler() {
+        UpgradeHost host = UpgradeBlock.generator(level, worldPosition, getBlockState());
+        if (host == null || !host.isActiveUpgrade(worldPosition)) return null;
+        BoilerBlockEntity best = null;
+        for (BlockPos pos : host.activeBoilers()) {
+            if (level.getBlockEntity(pos) instanceof BoilerBlockEntity boiler && boiler.water().room() > 0
+                    && (best == null || boiler.water().getAmount() < best.water().getAmount())) {
+                best = boiler;
+            }
+        }
+        return best;
+    }
+
+    /** Water given to Boilers so far (milli-mB; tests). */
+    public long givenMilli() {
+        return givenMilli;
     }
 
     /** Called by the generator each tick: whether it cooled with water this tick, and how much heat it took away. */

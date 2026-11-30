@@ -38,19 +38,23 @@ and the extra FE is wasted. Delete that file to get the normal behaviour, where 
 
 | Scene | Teleport |
 |---|---|
-| **Thermal Generator, Boiler, Steam Turbine**: the Boiler on the generator's east side (its back against it), the two-block Turbine standing on it. The generator settles at the 40% boil point, the Boiler makes 6 mB/t of steam and the rotor settles at 15%, for 15 FE/t | `/tp @s -18.5 -59 -12.5 180 20` |
+| **Super Charger, two Water Coolers, Boiler, Steam Turbine**: the Boiler on the generator's east side (its back against it), the two-block Turbine standing on it, two Water Coolers (west and on top) whose spare water keeps the Boiler topped up for good, and a Super Charger (north) whose extra heat keeps the generator over the boil point even with the coolers working. The generator settles at the 40% boil point, the Boiler makes 6 mB/t of steam and the rotor settles at 15%, for 15 FE/t | `/tp @s -18.5 -59 -12.5 180 20` |
 | **A Super-Charged generator with two Boilers**: a Super Charger on its north side, a Heat Exhaust on top, and a Boiler and Turbine on each side. It settles just under Hot with the two Boilers making about 11 mB/t between them | `/tp @s -3.5 -59 -12.5 180 20` |
 | **Biomass Burner, Boiler, Steam Turbine**: the Boiler on the burner's west side. The burner runs gentler, so its Boiler makes about 2 mB/t and the rotor turns slowly | `/tp @s 11.5 -59 -12.5 180 20` |
 
 Right-click a Boiler to see its water, steam, the heat it's taking and the water the Turbine sends back. Right-click
 either half of a Turbine to see its speed dial. The Boilers start full (16,000 mB) and, with the Turbines' condensers
-returning water, last about an hour of running before they need topping up with a water bucket.
+returning water, last about an hour of running before they need topping up with a water bucket. The first stack's
+Boiler never does: its Water Coolers keep it full. Each Boiler's feed pump runs on 5 FE/t from its generator.
 
 ## Rebuilding it
 
 ```bash
 ./gradlew runClient -PtestWorld
 ```
+
+Delete `run/config/overhaulgenerators-server.toml` first if you've changed it: the world's config is a copy of it
+with the three `pauseWhenFull` options off, and the builder logs an error if it isn't the defaults.
 
 That writes a fresh `run/saves/OG Test World` (it picks a new folder name if one exists), with the world's
 `serverconfig` override, and `run/screenshots/og_test_world.png`. Everything is built at fixed coordinates, so the

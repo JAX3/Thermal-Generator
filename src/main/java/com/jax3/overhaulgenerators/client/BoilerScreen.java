@@ -94,7 +94,7 @@ public class BoilerScreen extends AbstractContainerScreen<BoilerMenu> {
         } else if (isHovering(WATER_X - 1, GAUGE_Y - 1, WATER_W + 2, GAUGE_H + 2, mouseX, mouseY)) {
             lines.add(Component.translatable("gui.overhaulgenerators.cooler.water", Format.grouped(v(BoilerBlockEntity.DATA_WATER)),
                     Format.grouped(v(BoilerBlockEntity.DATA_WATER_CAPACITY))).withColor(WATER_TEXT));
-            lines.add(Component.translatable("gui.overhaulgenerators.boiler.water.desc", b.steamExpansion()).withStyle(ChatFormatting.GRAY));
+            lines.add(Component.translatable("gui.overhaulgenerators.boiler.water.desc", b.steamExpansion(), b.energyPerTick()).withStyle(ChatFormatting.GRAY));
         } else if (isHovering(STEAM_X - 1, GAUGE_Y - 1, STEAM_W + 2, GAUGE_H + 2, mouseX, mouseY)) {
             lines.add(Component.translatable("gui.overhaulgenerators.boiler.steam", Format.grouped(v(BoilerBlockEntity.DATA_STEAM)),
                     Format.grouped(v(BoilerBlockEntity.DATA_STEAM_CAPACITY))).withColor(STEAM_TEXT));
