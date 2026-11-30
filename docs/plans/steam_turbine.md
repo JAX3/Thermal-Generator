@@ -1,211 +1,254 @@
 # Plan: Boiler and Steam Turbine
 
-Status: **planned, not built.** This is the design to agree on before any code is written.
+Status: **planned, not built.** Decisions so far:
+- **Boiler:** a full-block machine, not a half-slab upgrade.
+- **Steam Turbine:** two blocks tall, with a big rotor.
+- **Power:** the rotor's speed sets the power. The steam supply only decides how fast it spins.
+- **Biomass Burner:** gets heat, so it can drive a Boiler too.
+- **Condenser return:** not decided, so it is left for later.
 
 ## The idea
 
-The Thermal Generator's heat is waste: it only lowers efficiency, and every cooling upgrade throws it away. This plan
-turns part of that heat into power:
+The heat a generator makes is waste: it only lowers efficiency, and the cooling upgrades throw it away. This plan
+turns the extra heat into power:
 
-1. A **Boiler** attaches to the generator like the other upgrades. It takes heat the generator doesn't want and uses
-   it to boil water from its tank into **Steam**.
-2. A **Steam Turbine**, a block with its own custom (non-cube) model, takes that steam and spins a rotor. While the
-   rotor turns it makes FE.
-
-The usual build is a vertical stack: the generator, a Boiler half-slab on its top face, then the Turbine on top of the
-Boiler.
+1. A **Boiler**, a full block placed against a Thermal Generator or Biomass Burner, takes the heat the generator
+   doesn't want and boils water from its tank into **Steam**.
+2. A **Steam Turbine**, two blocks tall with a custom model, stands on the Boiler and takes its steam. The steam spins
+   a big rotor, and **how fast the rotor spins decides how much FE it makes.**
 
 ```
-   [ Steam Turbine ]   <- steam in from below, FE out to cables, rotor visible through the front grille
-   [ Boiler (slab) ]   <- water in (bucket/pipe), steam out of its top face
-   [Thermal Generator] <- heat out into the Boiler
+                      [ Turbine (top)    ]  rotor casing, exhaust stack
+                      [ Turbine (bottom) ]  steam inlet underneath, FE terminal on the back
+[Thermal Generator] → [ Boiler           ]  back against the generator; water in; steam out of the top
+ or Biomass Burner
 ```
 
 ## 1. Steam (fluid)
 
 - Register a `overhaulgenerators:steam` fluid and fluid type. It is a gas (negative density, temperature 373 K, light
   grey tint), has no bucket and no placeable block, and only lives in tanks.
-- Tag it `c:steam` so other mods' pipes and tanks can move it. The Turbine accepts **any** fluid in `c:steam`, so steam
-  from other mods' boilers works too.
-- To check before building: the exact 26.1 NeoForge registration for a fluid with no block or bucket
-  (`NeoForgeRegistries.FLUID_TYPES` and a source-only `Fluid`). It must not show up as a placeable fluid anywhere.
+- Tag it `c:steam` so other mods' pipes and tanks can move it. The Turbine accepts **any** `c:steam` fluid.
+- To check before building: the exact 26.1 NeoForge registration for a fluid with no block or bucket. It must never
+  be placeable.
 
-## 2. Boiler (fourth upgrade)
+## 2. Biomass Burner heat (decision 4)
 
-A half-slab upgrade, `UpgradeType.BOILER`, using the existing attachment code (`UpgradeBlock`, `UpgradeSet`,
-`UpgradeHost`). It is placed against a generator face, counted in the face scan, limited per generator, and
-right-clicking it says whether it is attached.
+The Biomass Burner gets a heat model, so it can drive a Boiler. It reuses `HeatModel`, but has its own `[biomassBurner.heat]`
+section, so it runs gentler than the Thermal Generator and today's setups don't suddenly lose power.
 
-**Tanks:** water (8,000 mB) and steam (8,000 mB).
-- **Water** comes in from buckets or pipes on its sides, as with the Water Cooler.
-- **Steam** leaves through the outer face only. Each tick the Boiler pushes steam into the fluid handler on that face
-  (normally the Turbine). Pipes can also pull from that face.
-- A broken Boiler keeps its water as an item component, like the Water Cooler. Its steam is lost.
+| Setting | Default | Notes |
+|---|---|---|
+| `heatPerTick` | 1.0 | Thermal Generator: 1.2 |
+| `ambientCooling` / `dissipationAtMax` | 0.5 / 1.0 | same as the generator |
+| `stateThresholds` | 0, 25, 50, 75, 90, 100 | same heat states |
+| `stateEfficiencies` | 100, 100, 90, 75, 50, 0 | gentler: no loss until Hot |
+| `restartTemperaturePercent` | 40 | shuts down and restarts like the generator |
 
-**"Extra heat" only.** The Boiler never cools the generator below a **boil point**, by default 40% of the maximum
-temperature (just inside Warm). Each tick:
+- **On its own** it settles at about 50% heat (Hot, 90% efficiency, 36 FE/t instead of 40).
+- **With Super Chargers** it now runs hotter, because they add heat on the burner too, just as on the generator.
+- **Upgrades** change with this:
+  - **Water Coolers:** now also cool the burner (their normal cooling), as well as saving Biomass.
+  - **Heat Exhausts:** keep their flue bonus (+10% FE) and **also** vent heat as they do on the generator. Their fan
+    runs while the burner burns.
+- **Window:** a temperature gauge like the generator's, and its heat state in the readout.
+- **Looks:** the burner's front gets the generator's overheated look (a hot rim and a blinking lamp) when it reaches
+  Overheating.
+- **Saves:** old burner saves load with 0 heat.
+
+## 3. Boiler (full block)
+
+A machine block with a `FACING`. Its **back** is placed against a generator face (Thermal Generator or Biomass
+Burner), the same way upgrades are mounted.
+- The generator finds Boilers in its six-face scan (`UpgradeSet` gets a separate Boiler list).
+- They are limited by `maxBoilers` (default 2) and **don't** count towards `maxUpgrades`, because they are machines, not
+  upgrades.
+- A Boiler only heats from the one generator its back touches, so a Boiler between two generators is never counted
+  twice.
+
+**Tanks and slots:**
+- **Water tank (16,000 mB):** filled through its fluid capability on any side but the top, or with water buckets in its
+  bucket slot (the empty bucket comes back out).
+- **Steam tank (8,000 mB):** emptied out of the **top** only. Each tick the Boiler pushes steam into the fluid handler
+  above it (normally the Turbine), and pipes can pull from the top.
+- A broken Boiler keeps its water as an item component. Its steam is lost.
+
+**Only extra heat.** The Boiler never cools the generator below the **boil point** (40% of the maximum temperature by
+default). Each tick:
 
 ```
-excess   = generator heat − boil point                      (nothing if ≤ 0)
+excess   = generator heat − boil point                          (nothing if ≤ 0)
 taken    = min(maxHeatPerTick × wₖ, excess, room for steam, water available)
 steam    = taken × steamPerHeat
 water   −= steam / steamExpansion
 ```
 
-Here `wₖ` is the usual diminishing-returns weight. So a cold or warming generator keeps all its heat and reaches a
-good efficiency quickly, and only heat above the boil point becomes steam.
+`wₖ` is the usual diminishing-returns weight. Boilers come **last** in the heat-out step, after ambient cooling,
+dissipation, Heat Exhausts and Water Coolers. They only get the heat still left over (added to the `HeatModel`
+Javadoc and the README's "Calculation order").
 
 **When it stops boiling:**
-- **Steam tank full:** it stops taking heat. The generator gets hotter, so a missing or stalled Turbine has a cost.
-  An optional **safety valve** (config, default off) vents steam into the air with particles instead.
-- **No water:** it does nothing. Unlike the Water Cooler, it has no dry-fin cooling.
+- **Steam tank full:** it stops taking heat, so the generator gets hotter. An optional **safety valve** (config,
+  default off) vents steam into the air instead.
+- **No water:** nothing happens.
 
-**Where it fits in the tick order** (`HeatModel` Javadoc and README "Calculation order", step 8, heat out): Boilers go
-**last**, after ambient cooling, dissipation, Heat Exhausts and Water Coolers. They see the heat that is still left
-after everything else, which is the "extra" heat.
+**Looks:**
+- a copper tank body with rivetted bands;
+- a sight glass on the front showing the water level (block state 0–4);
+- a pressure gauge whose needle follows the steam fill;
+- steam wisps from the top while boiling.
 
-**Biomass Burner:** it has no heat, so `BiomassBurnerBlockEntity.accepts(BOILER)` is false and right-clicking the
-Boiler says why. (If the burner is later given heat, this is where it would change.)
+### Boiler defaults (`[boiler]` config)
 
-### Default numbers (all in a new `[upgrades.boiler]` config section)
+| Setting | Default |
+|---|---|
+| `maxBoilers` (per generator) | 2 |
+| `boilPointPercent` | 40 |
+| `maxHeatPerTick` | 0.3 |
+| `steamPerHeat` | 20 mB per heat |
+| `steamExpansion` | 10 mB steam per mB water |
+| `waterCapacity` / `steamCapacity` | 16,000 / 8,000 mB |
+| `diminishingReturns` | 0.85 |
+| `safetyValve` | false |
 
-| Setting | Default | Notes |
-|---|---|---|
-| `maxBoilers` | 2 | per generator, and counted in `maxUpgrades` |
-| `boilPointPercent` | 40 | of `maxTemperature` |
-| `maxHeatPerTick` | 0.3 | heat one Boiler can take per tick |
-| `steamPerHeat` | 20 | mB of steam per 1 heat taken |
-| `steamExpansion` | 10 | mB of steam per mB of water |
-| `waterCapacity` / `steamCapacity` | 8,000 / 8,000 | mB |
-| `diminishingReturns` | 0.85 | each extra Boiler |
-| `safetyValve` | false | vent steam when full instead of stopping |
+**What the defaults do** (worked from the current heat settings):
+- **Thermal Generator, no Boiler:** settles at about 70% (Hot, 65%, 52 FE/t).
+- **Thermal Generator, one Boiler:** at 40% heat it loses 0.9/t by itself, which leaves 0.3/t for the Boiler. So it
+  settles at about **40% (Warm, 85%, 68 FE/t)** and makes **6 mB/t of steam**.
+- **Biomass Burner, one Boiler:** settles at about 40% (Warm, 100%, 40 FE/t), with 0.1 heat/t left over, so
+  **2 mB/t of steam**.
+- **With Super Chargers** the heat rises fast. Two Boilers plus Heat Exhausts or Water Coolers hold it, and make up to
+  12 mB/t.
 
-**What the defaults do** (worked from the current heat config: 1.2 heat/t in, 0.5 ambient cooling, dissipation 1.0 at
-maximum):
-- **No upgrades:** the generator settles at about 70% (Hot, 65% efficiency, 52 FE/t).
-- **One Boiler:** at 40% heat the generator loses 0.9/t by itself, which leaves 0.3/t for the Boiler. That is exactly
-  its maximum, so it settles at about **40% (Warm, 85%, 68 FE/t)**. The Boiler makes **6 mB/t steam** from
-  0.6 mB/t water.
-- **Compared with a Water Cooler,** which settles at about 30% and makes fuel last 10% longer: the Boiler gives a
-  little less cooling but makes steam.
-- **With Super Chargers** (×1.6 heat), one or two Boilers can't hold the heat alone; Heat Exhausts or Water Coolers
-  are still needed. This is on purpose: Super Charger heat is the "extra" heat the Boilers feed on.
+## 4. Steam Turbine (two blocks tall)
 
-These defaults are a starting point. A balance GameTest (see Tests) will check the settling points so a config change
-can't quietly break them.
+A two-block machine, like a door.
+- **States:** `HALF` (lower/upper), a horizontal `FACING` and `RUNNING`.
+- **Placing** needs the block above to be free, and both halves are placed together.
+- **Breaking** either half breaks both. It drops one item, from the lower half.
+- **The block entity** lives in the lower half. The upper half passes its capabilities and right-clicks down to it.
+- **Steam in:** from below (a Boiler) or from the back of the lower half. It holds 8,000 mB and only accepts
+  `c:steam`.
+- **FE out:** from the lower half's back terminal and its sides, through the shared `EnergyPush` (never into the Boiler
+  below).
 
-## 3. Steam Turbine
+### Rotor speed sets the power (decision 3)
 
-A full block that faces the player, with a horizontal `FACING`, a `RUNNING` state and a custom model.
-
-**Steam in:** a steam tank (4,000 mB), filled through its fluid capability from below and from the back (a Boiler
-under it, or pipes). It only accepts `c:steam`.
-
-**The rotor:** its speed is 0–1000 permille and changes gradually.
-- The target speed is `steam available ÷ maxSteamPerTick`, capped at 1.
-- The rotor speeds up towards it by `spinUp` per tick and slows down by `spinDown` per tick.
-
-**Power:**
+The steam supply only sets how fast the rotor **wants** to spin. The rotor's actual speed is what makes the FE.
 
 ```
-steamUsed = min(steam in tank, maxSteamPerTick)
-FE        = steamUsed × fePerSteam × rotorSpeed      (milli-FE, fraction carried, as in the generator)
+steamUsed   = min(steam in tank, maxSteamPerTick)
+targetSpeed = steamUsed ÷ maxSteamPerTick                            (0 … 100%)
+speed       → moves toward targetSpeed: + spinUp per tick, − spinDown per tick
+FE per tick = ratedEnergyPerTick × speed                              (milli-FE, fraction carried)
 ```
 
-While the rotor is spinning up, steam is used but gives less FE. That is the cost of starting and stopping. The FE
-buffer is 20,000 FE. It pushes FE to neighbours with the shared `EnergyPush` (not into the Boiler below it), and a
-comparator reads the rotor speed.
-
-**Exhaust:** the used steam vents from the top as white puffs (particles only). An optional **condenser return**
-(config, default off) sends a share of the used steam back as water into a Boiler directly below. This is a later
-step, if wanted.
+- **A steady supply** spins it up to its target speed and holds it there.
+- **Starting up** uses steam right away, but FE only follows as the rotor speeds up (about 10 s from rest to full).
+- **When the steam stops** it keeps making FE for a while as it slows down (about 20 s from full speed to rest).
+- **The rotor** turns visibly at its speed, and a comparator reads the speed (0–15).
+- **At full flow** it makes 100 FE/t from 40 mB/t, which is 2.5 FE per mB.
 
 | Setting (`[steamTurbine]`) | Default |
 |---|---|
-| `maxSteamPerTick` | 20 mB |
-| `fePerSteam` | 2.5 FE per mB |
-| `spinUp` / `spinDown` | 0.5% / 0.25% per tick (about 10 s to full speed) |
-| `steamCapacity` / `energyCapacity` / `maxOutputPerTick` | 4,000 mB / 20,000 FE / 200 FE/t |
+| `maxSteamPerTick` | 40 mB |
+| `ratedEnergyPerTick` | 100 FE/t at full speed |
+| `spinUp` / `spinDown` | 0.5% / 0.25% per tick |
+| `steamCapacity` / `energyCapacity` / `maxOutputPerTick` | 8,000 mB / 40,000 FE / 400 FE/t |
 
-With one Boiler's 6 mB/t, the rotor settles at 30% speed and makes 6 × 2.5 × 0.3 ≈ **4.5 FE/t**. That is low. The
-efficiency term rewards feeding it properly: two Boilers on a hard-driven generator make about 12 mB/t, which gives
-60% speed and about 18 FE/t. The FE per mB and the speed term should be checked in play before release.
-**Open question 3** below asks whether speed should scale FE at all.
+**What that gives:**
+- **One Boiler on a Thermal Generator** (6 mB/t): 15% speed, **15 FE/t**. Together with the generator's better
+  efficiency (52 → 68 FE/t), that is about +31 FE/t for the stack.
+- **Two Boilers on a Super-Charged generator** (12 mB/t): 30% speed, 30 FE/t.
+- **Several generators' Boilers piped into one Turbine** can drive it towards full speed. That is what the big rotor
+  is for.
 
-### The custom model
+These numbers need checking in play before release. A balance GameTest pins them down (see Tests).
 
-- **Housing** (`models/block/steam_turbine.json`, made of JSON elements, not a cube):
-  - a low steel base plate;
-  - a round casing, built from overlapping boxes, with a front grille window;
+### The custom model (two blocks)
+
+- **Lower half** (`steam_turbine_lower.json`, made of JSON elements):
+  - a heavy steel base plate;
   - a steam inlet flange underneath with a copper collar;
-  - an exhaust stack on top;
-  - an FE terminal with a red bolt on the back, like the Biomass Burner's back;
-  - two rivetted bands round the casing.
-- **Rotor** (`models/block/steam_turbine_rotor.json`): a hub and six blades, drawn separately by a
-  `BlockEntityRenderer` and turned about the turbine's facing axis by the rotor angle. It is visible through the front
-  grille and spins at the synced speed, with a smooth spin-down.
-  - To check before building: the 26.1 block-entity renderer API (render states and submitting a block model), and a
-    fallback that is just an animated blade texture on a fixed rotor if the renderer is a problem.
-- **Item model:** the housing with a fixed rotor.
-- **Textures:** added to `tools/generate_textures.py` in the same steel/rivet style:
-  - turbine casing, grille, stack, inlet and blades;
-  - Boiler slab top, side and mount, with a pressure gauge on the side whose needle shows steam fill (block states
-    for 0/1/2/3 quarters);
-  - the window art.
+  - the generator housing, with cooling fins on the sides;
+  - an FE terminal with a red bolt on the back;
+  - the lower part of the round rotor casing.
+- **Upper half** (`steam_turbine_upper.json`):
+  - the upper part of the rotor casing;
+  - a tall grille window on the front;
+  - rivetted bands;
+  - an exhaust stack on top, which puffs white steam while running.
+- **Rotor** (`steam_turbine_rotor.json`): a hub and eight long blades, about 1.5 blocks across.
+  - It is centred where the two halves meet and turns about the facing axis.
+  - A `BlockEntityRenderer` on the lower half draws it at the synced angle, so it is seen through the grille.
+  - To check before building: the 26.1 block-entity renderer API (render states, submitting a model). The fallback is
+    animated blade textures on a fixed rotor.
+- **Item model:** both halves with a still rotor, scaled to fit an inventory slot.
+- **Textures:** added to `tools/generate_textures.py` in the same steel-and-rivet style as the other machines,
+  including the Boiler's sight glass and gauge states and the window art.
 
-### Windows
+## 5. Windows
 
-- **Boiler:** water and steam gauges, a "Boiling / Below boil point / Steam full / No water" line, heat taken per tick,
-  steam per tick, and the generator's heat and state (like the Water Cooler window).
-- **Turbine:** steam gauge, a rotor-speed dial (an animated needle), steam use, FE/t, FE bar, and status
-  ("Spinning up / Running / No steam / Output full").
+- **Boiler:**
+  - bucket slot;
+  - water and steam gauges;
+  - a status line: Boiling / Below boil point / Steam full / No water / Not attached;
+  - heat taken per tick and steam per tick;
+  - the generator's heat and state, with a mark at the boil point on the gauge.
+- **Turbine:**
+  - steam gauge;
+  - a rotor-speed dial with an animated needle and a target-speed mark;
+  - steam use, FE/t and the FE bar;
+  - a status line: Spinning up / Running / Spinning down / No steam / Output full.
+- **Thermal Generator and Biomass Burner windows:** the Boiler count added to the upgrade row; the burner's new
+  temperature gauge.
 
-## 4. Everything else
+## 6. Everything else
 
 - **Recipes** (proposals):
-  - Boiler: copper, bucket, copper / iron, furnace, iron / three copper.
-  - Turbine: iron, copper ingots and an iron block around a piston, with redstone.
-  - All need a stone pickaxe and drop themselves; the Boiler keeps its water when broken.
+  - Boiler: copper, bucket, copper / iron, furnace, iron / copper block.
+  - Turbine: iron block, piston, iron block / copper, redstone block, copper / iron, iron block, iron.
+  - Both need a stone pickaxe, and the Boiler keeps its water when broken.
 - **JEI:**
   - info pages for both;
-  - a "Steam Turbine" category showing FE per 1,000 mB at full speed;
-  - the Boiler added to the generator's info.
-- **Thermal Generator window:** the upgrade row gets a fourth icon (Boiler) with its count.
-- **Tooltips, lang, advancement:** e.g. "Full Steam Ahead" for a turbine at 100%.
-- **README:** the Boiler and Turbine sections, the new step in "Calculation order", and the config tables.
-- **Client harness:** a generator, Boiler and Turbine stack in the scene, plus screenshots of both windows and the
-  spinning rotor.
+  - a "Steam Turbine" category: FE per 1,000 mB, rated FE/t, spin-up time;
+  - updated burner and upgrade pages.
+- **Advancement:** "Full Steam Ahead", for a turbine at 100% speed.
+- **README:** Boiler, Turbine and burner heat sections; the calculation order; the config tables.
+- **Client harness:** a generator, Boiler and Turbine stack and a burner, Boiler and Turbine stack, plus screenshots
+  of every window and the spinning rotor.
 
 ## Tests (GameTests unless noted)
 
 1. The Boiler takes no heat at or below the boil point, and exactly `min(max, excess)` above it.
 2. Steam made and water used match `steamPerHeat` and `steamExpansion` exactly over 100 ticks.
-3. A full steam tank stops boiling and the generator heats up; with the safety valve on it keeps boiling.
-4. No water, no boiling, no cooling.
+3. A full steam tank stops boiling and the generator heats up; the safety valve keeps it boiling.
+4. No water, no boiling.
 5. Boilers come last in the heat order: with a Water Cooler too, the Boiler only gets what is left.
-6. Boiler limits and diminishing returns; it doesn't attach to the Biomass Burner.
-7. The Boiler pushes steam into a Turbine above it, and pipes can pull steam from its outer face.
-8. The Turbine spins up and down at the configured rates, and its FE is exactly `steam × fePerSteam × speed` with the
-   fraction carried.
-9. The Turbine accepts only `c:steam`, and pushes FE but not into the Boiler.
-10. Save and load (both blocks, including rotor speed and the carried fraction); the Boiler keeps its water as an
+6. Boiler limits and diminishing returns, attaching only by its back, and never counted by two generators.
+7. The Boiler fills from a water bucket and pushes steam up into a Turbine.
+8. Turbine placement and breaking: both halves or neither, one drop, and the upper half's capabilities reach the
+   lower half.
+9. The rotor spins up and down at the configured rates. FE per tick equals `rated × speed` exactly, with the fraction
+   carried, including while it slows down with no steam.
+10. The Turbine accepts only `c:steam`, and pushes FE but not into the Boiler.
+11. The Biomass Burner heats up, settles at about 50%, and drives a Boiler. Its efficiency follows its own table, and
+    old saves load with 0 heat.
+12. Water Coolers and Heat Exhausts on the burner: cooling plus their burner bonuses.
+13. Save and load for all three machines (rotor speed, carried fraction, tanks); the Boiler keeps its water as an
     item.
-11. **Balance:** the stack settles in Warm with the default config, and the settling point is asserted (see the
-    numbers above).
-12. JUnit for the new maths (excess heat, steam conversion, rotor speed) in `src/test`.
+14. **Balance:** with default config, each stack settles at the points in this plan.
+15. JUnit tests for the new maths: excess heat, steam conversion, rotor speed and FE, and the burner's heat.
 
 ## Build order
 
-1. Steam fluid, then the Boiler logic, config and `HeatModel` step, then tests 1–6 and 11.
-2. Turbine logic (tank, rotor, FE, push), then tests 7–10.
-3. Custom models, rotor renderer, textures, then both windows.
-4. JEI, recipes, lang, README, harness scene and screenshots, then release as 1.3.0.
+1. Steam fluid, then Biomass Burner heat (its config, logic, window gauge, tests 11–12).
+2. Boiler: block, tanks, bucket slot, `HeatModel` step, then tests 1–7.
+3. Turbine: two-block placement, rotor logic, FE, then tests 8–10 and 13–14.
+4. Models, rotor renderer, textures, and the windows.
+5. JEI, recipes, advancement, lang, README, harness scenes and screenshots, then release as 1.3.0.
 
-## Open questions
+## Still open
 
-1. **Boiler shape:** a half-slab upgrade like the others (as planned), or a full-block tank beside the generator?
-2. **Turbine size:** one block (as planned), or a two-block-tall turbine with a bigger rotor?
-3. **Rotor speed:** should it scale FE, as planned (a reward for steady steam), or only make the turbine look
-   busy?
-4. **Biomass Burner:** should it get heat (and so Boilers), or stay heat-free?
-5. **Condenser return:** add it in the first version, or leave it for later?
+- **Condenser return:** should the Turbine send part of the used steam back to the Boiler below as water? Left for
+  later unless wanted now.

@@ -271,8 +271,9 @@ original 572×574 Block of Biomass art down to 16×16 (Minecraft can't use the o
 
 ## Planned
 
-- **Boiler and Steam Turbine:** turning the generator's extra heat into steam and spinning a turbine with its own
-  model. See [docs/plans/steam_turbine.md](docs/plans/steam_turbine.md). Not built yet.
+- **Boiler and Steam Turbine:** a full-block Boiler turns the extra heat of a Thermal Generator or Biomass Burner (which
+  gets heat) into steam, and a two-block Steam Turbine with its own model turns it into FE, the faster its rotor spins
+  the more. See [docs/plans/steam_turbine.md](docs/plans/steam_turbine.md). Not built yet.
 
 ## License
 
