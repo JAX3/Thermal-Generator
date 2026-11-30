@@ -3,6 +3,12 @@ package com.jax3.overhaulgenerators.gametest;
 import com.jax3.overhaulgenerators.OverhaulGenerators;
 import com.jax3.overhaulgenerators.biomass.BiomassFuel;
 import com.jax3.overhaulgenerators.block.BiomassBurnerBlock;
+import com.jax3.overhaulgenerators.block.UpgradeBlock;
+import com.jax3.overhaulgenerators.block.UpgradeType;
+import com.jax3.overhaulgenerators.blockentity.WaterCoolerBlockEntity;
+import com.jax3.overhaulgenerators.config.Settings;
+import com.jax3.overhaulgenerators.logic.HeatModel;
+import com.jax3.overhaulgenerators.logic.UpgradeEffects;
 import com.jax3.overhaulgenerators.blockentity.BiomassBurnerBlockEntity;
 import com.jax3.overhaulgenerators.blockentity.RunStatus;
 import com.jax3.overhaulgenerators.config.BurnerSettings;
@@ -19,6 +25,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.neoforged.neoforge.capabilities.Capabilities;
 import net.neoforged.neoforge.transfer.ResourceHandler;
@@ -52,7 +59,7 @@ final class BiomassTests {
         helper.assertValueEqual(burner.status(), RunStatus.RUNNING, "status");
         helper.assertValueEqual(burner.getItem(BiomassBurnerBlockEntity.SLOT_FUEL).getCount(), 1, "Biomass left");
         helper.assertValueEqual(burner.energy().getEnergy(), 10 * s.energyPerTick(), "FE after 10 ticks");
-        helper.assertValueEqual(burner.burnLeft(), ticks - 10, "burn left");
+        helper.assertValueEqual(burner.burnLeftMilli(), (ticks - 10) * 1000, "burn left (milli-ticks)");
         tick(burner, ticks - 10);
         helper.assertValueEqual((long) burner.energy().getEnergy(), s.energyPerItem(BiomassFuel.burnTime(new ItemStack(ModItems.BIOMASS.get()))),
                 "FE from one Biomass");
@@ -67,7 +74,7 @@ final class BiomassTests {
         BiomassBurnerBlockEntity burner = burner(helper);
         burner.setItem(BiomassBurnerBlockEntity.SLOT_FUEL, new ItemStack(ModItems.BIOMASS_BLOCK.get()));
         tick(burner, 1);
-        helper.assertValueEqual(burner.burnTotal(), TGConfig.burner().burnTicks(block), "burn total");
+        helper.assertValueEqual(burner.burnTotalMilli(), TGConfig.burner().burnTicks(block) * 1000, "burn total (milli-ticks)");
         helper.succeed();
     }
 
@@ -102,10 +109,10 @@ final class BiomassTests {
             burner.setItem(BiomassBurnerBlockEntity.SLOT_FUEL, new ItemStack(ModItems.BIOMASS.get(), 2));
             tick(burner, 3);
             helper.assertTrue(burner.energy().isFull(), "should be full");
-            int left = burner.burnLeft();
+            int left = burner.burnLeftMilli();
             tick(burner, 10);
             helper.assertValueEqual(burner.status(), RunStatus.BUFFER_FULL, "status");
-            helper.assertValueEqual(burner.burnLeft(), left, "burn left while full");
+            helper.assertValueEqual(burner.burnLeftMilli(), left, "burn left while full");
             helper.assertValueEqual(burner.getItem(BiomassBurnerBlockEntity.SLOT_FUEL).getCount(), 1, "Biomass left");
         } finally {
             TGConfig.overrideBurner(before);
@@ -135,9 +142,77 @@ final class BiomassTests {
         helper.assertTrue(loaded instanceof BiomassBurnerBlockEntity, "didn't load");
         BiomassBurnerBlockEntity copy = (BiomassBurnerBlockEntity) loaded;
         helper.assertValueEqual(copy.energy().getEnergy(), burner.energy().getEnergy(), "FE");
-        helper.assertValueEqual(copy.burnLeft(), burner.burnLeft(), "burn left");
-        helper.assertValueEqual(copy.burnTotal(), burner.burnTotal(), "burn total");
+        helper.assertValueEqual(copy.burnLeftMilli(), burner.burnLeftMilli(), "burn left");
+        helper.assertValueEqual(copy.burnTotalMilli(), burner.burnTotalMilli(), "burn total");
         helper.assertValueEqual(copy.getItem(BiomassBurnerBlockEntity.SLOT_FUEL).getCount(), 2, "Biomass left");
+        helper.succeed();
+    }
+
+    /** Puts an upgrade on the burner's {@code face}, mounted against it. */
+    static BlockPos attach(GameTestHelper helper, Block block, Direction face) {
+        BlockPos pos = BURNER.relative(face);
+        helper.setBlock(pos, block.defaultBlockState().setValue(UpgradeBlock.FACING, face));
+        return pos;
+    }
+
+    /** A Super Charger on the burner: FE/t times the charger's energy factor, Biomass burning at its fuel factor. */
+    static void superChargerBoostsBurner(GameTestHelper helper) {
+        Settings us = TGConfig.settings();
+        BiomassBurnerBlockEntity burner = burner(helper);
+        attach(helper, ModBlocks.SUPER_CHARGER.get(), Direction.UP);
+        burner.setItem(BiomassBurnerBlockEntity.SLOT_FUEL, new ItemStack(ModItems.BIOMASS.get()));
+        tick(burner, 1);
+        helper.assertValueEqual(burner.upgrades().activeCount(UpgradeType.SUPER_CHARGER), 1, "chargers");
+        int energy = UpgradeEffects.chargerEnergy(1, us), fuel = UpgradeEffects.chargerFuel(1, us);
+        helper.assertValueEqual(burner.madeMilli(), (long) TGConfig.burner().energyPerTick() * energy, "milli-FE this tick");
+        helper.assertValueEqual(burner.fuelRate(), HeatModel.fuelRate(fuel, 1000), "fuel rate");
+        int total = TGConfig.burner().burnTicks(BiomassFuel.burnTime(new ItemStack(ModItems.BIOMASS.get()))) * 1000;
+        helper.assertValueEqual(burner.burnLeftMilli(), total - burner.fuelRate(), "burn left after one tick");
+        tick(burner, 9);
+        helper.assertValueEqual((long) burner.energy().getEnergy(), 10L * TGConfig.burner().energyPerTick() * energy / 1000, "FE after 10 ticks");
+        helper.succeed();
+    }
+
+    /** A Water Cooler with water makes Biomass last longer, and uses water only while the burner burns. */
+    static void waterCoolerSavesBiomass(GameTestHelper helper) {
+        Settings us = TGConfig.settings();
+        BiomassBurnerBlockEntity burner = burner(helper);
+        BlockPos coolerPos = attach(helper, ModBlocks.WATER_COOLER.get(), Direction.NORTH);
+        WaterCoolerBlockEntity cooler = helper.getBlockEntity(coolerPos, WaterCoolerBlockEntity.class);
+        cooler.tank().fill(1_000);
+        tick(burner, 5);
+        helper.assertValueEqual(cooler.tank().getAmount(), 1_000, "water used while idle");
+        burner.setItem(BiomassBurnerBlockEntity.SLOT_FUEL, new ItemStack(ModItems.BIOMASS.get()));
+        tick(burner, 10);
+        helper.assertValueEqual(burner.fuelRate(), UpgradeEffects.coolerFuel(1, us), "fuel rate");
+        helper.assertTrue(burner.fuelRate() < 1000 || us.coolerFuelSavingPermille() == 0, "Biomass should burn slower");
+        helper.assertValueEqual(cooler.tank().getAmount(), 1_000 - 10 * us.coolerWaterPerTick(), "water after 10 ticks burning");
+        helper.assertTrue(cooler.isCooling(), "the cooler should show it is in use");
+        helper.succeed();
+    }
+
+    /** A Heat Exhaust doesn't attach to the burner (it has no heat), and the burner still pushes FE past it. */
+    static void heatExhaustDoesNotAttachToBurner(GameTestHelper helper) {
+        BiomassBurnerBlockEntity burner = burner(helper);
+        BlockPos exhaust = attach(helper, ModBlocks.HEAT_EXHAUST.get(), Direction.UP);
+        tick(burner, 1);
+        helper.assertValueEqual(burner.upgrades().attachedCount(UpgradeType.HEAT_EXHAUST), 0, "exhausts attached");
+        helper.assertTrue(UpgradeBlock.generator(helper.getLevel(), helper.absolutePos(exhaust), helper.getBlockState(exhaust)) == null,
+                "the exhaust shouldn't see a machine");
+        helper.succeed();
+    }
+
+    /** Breaking a Super Charger off the burner takes its effect away at once. */
+    static void removingUpgradeFromBurnerUpdatesAtOnce(GameTestHelper helper) {
+        BiomassBurnerBlockEntity burner = burner(helper);
+        BlockPos charger = attach(helper, ModBlocks.SUPER_CHARGER.get(), Direction.EAST);
+        burner.setItem(BiomassBurnerBlockEntity.SLOT_FUEL, new ItemStack(ModItems.BIOMASS.get()));
+        tick(burner, 1);
+        helper.assertTrue(burner.madeMilli() > TGConfig.burner().energyPerTick() * 1000L, "charger should boost");
+        helper.setBlock(charger, net.minecraft.world.level.block.Blocks.AIR);
+        tick(burner, 1);
+        helper.assertValueEqual(burner.upgrades().activeCount(UpgradeType.SUPER_CHARGER), 0, "chargers after removal");
+        helper.assertValueEqual(burner.madeMilli(), TGConfig.burner().energyPerTick() * 1000L, "FE this tick after removal");
         helper.succeed();
     }
 

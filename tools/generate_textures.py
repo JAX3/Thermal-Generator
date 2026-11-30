@@ -755,8 +755,10 @@ def burner_window():
         for x in range(51, 65):
             px(img, x, y, hexc("241414"))
     bevel(img, 49, 16, 66, 79, BG_D, BG_L)
-    # Readout screen.
+    # Readout screen, with a divider over the upgrade row.
     screen_panel(img, 73, 17, 95, 62)
+    for x in range(74, 167):
+        px(img, x, 63, SCREEN_EDGE)
     # Player inventory.
     for r in range(3):
         for c in range(9):
@@ -776,6 +778,8 @@ def burner_window():
             if (y + 3) % 4 == 0:
                 c = mix(c, OUT, 0.45)
             px(img, 176 + x, 16 + y, c)
+    img.alpha_composite(icon_cooler(), (176, 90))
+    img.alpha_composite(icon_charger(), (184, 90))
     save(img, GUI, "biomass_burner")
 
 

@@ -5,7 +5,7 @@ A NeoForge mod for **Minecraft 26.1.2** (NeoForge 26.1.2.127, Java 25) with two 
 - the **Thermal Generator** burns furnace fuel and heats up as it runs. The hotter it gets, the less FE each tick of
   fuel gives, until it shuts itself down to cool. Three half-slab upgrades attach to its faces to change that balance.
 - the **Biomass Burner**, brought over from the Biomass Burner mod (1.21.1), ported to 26.1 and redrawn to match,
-  burns Biomass made by smoking wheat seeds.
+  burns Biomass made by smoking wheat seeds. Water Coolers and Super Chargers work on it too.
 
 This mod was called Thermal Generator before 1.1.0. Its mod id is now `overhaulgenerators` (it was `thermalgenerator`),
 so a world made with 1.0.0 loses that version's blocks.
@@ -21,7 +21,7 @@ so a world made with 1.0.0 loses that version's blocks.
 | **Super Charger** (half-slab) | +75% FE per tick, but fuel burns 50% faster and the generator makes 60% more heat. |
 | **Heat Exhaust** (half-slab) | Vents 0.2 heat/t all the time. Above 50% heat its fan vents 0.4 more, using 20 FE/t from the buffer. |
 
-| **Biomass Burner** | Burns Biomass into FE (40 FE/t by default). It has a 50,000 FE buffer and pushes up to 500 FE/t into neighbours. No heat, no upgrades. |
+| **Biomass Burner** | Burns Biomass into FE (40 FE/t by default). It has a 50,000 FE buffer and pushes up to 500 FE/t into neighbours. No heat; takes Water Coolers and Super Chargers. |
 | **Block of Biomass** | Nine Biomass. It burns nine times as long in the Biomass Burner. |
 
 All the numbers above are defaults; every one is in the config.
@@ -60,7 +60,8 @@ are **off by default**.
 ### Upgrades
 
 Place an upgrade against any face of a generator. It sits flat against that face as a half-slab, and right-clicking it
-tells you whether it's attached and working.
+tells you whether it's attached and working. Water Coolers and Super Chargers also work on the Biomass Burner (see
+below).
 
 The generator checks only its six faces, so there's no area scan. It recounts as soon as an upgrade is placed, broken
 or replaced, so effects change at once. Upgrades over a limit (by default at most 6 in all, 6 Water Coolers, 3 Super
@@ -112,6 +113,13 @@ This is also written in the Javadoc of `logic/HeatModel.java`.
   { "values": { "minecraft:dried_kelp": { "burn_time": 100 } } }
   ```
 - **Biomass:** smoke wheat seeds in a Smoker. Nine make a Block of Biomass, and a block crafts back into nine.
+- **Upgrades:** Water Coolers and Super Chargers attach to its faces just as they do to the Thermal Generator, with
+  the same limits, bonuses, diminishing returns and stacking from the `upgrades` config:
+  - **Super Charger:** +75% FE per tick, but Biomass burns 50% faster.
+  - **Water Cooler:** while it has water, Biomass lasts 10% longer. It uses 1 mB/t of water while the burner burns.
+  - **Heat Exhaust:** doesn't attach. The burner has no heat to vent, and right-clicking the exhaust says so.
+
+  FE is worked out in milli-FE with the fraction carried over, and burn time in milli-ticks, as in the Thermal Generator.
 - **Full buffer:** it pauses while full and doesn't use Biomass (configurable).
 - **Automation:** hoppers and pipes can insert Biomass on any side (nothing else goes in, and nothing comes out).
   Cables can pull FE from any side, it pushes FE to neighbours, and a comparator reads how full the buffer is.
@@ -205,7 +213,7 @@ You need JDK 25. Gradle and the toolchain are fetched by the wrapper.
 ./gradlew build
 ```
 
-The jar is `build/libs/overhaulgenerators-1.1.0-mc26.1.2.jar`.
+The jar is `build/libs/overhaulgenerators-1.2.0-mc26.1.2.jar`.
 
 ```bash
 ./gradlew packageZip
@@ -239,13 +247,15 @@ set up by ModDevGradle.
 - each upgrade's effect, limits, attachment direction and removal;
 - Water Cooler pipes;
 - the Biomass Burner's exact FE, the Block of Biomass's burn time, Biomass-only input, pausing when full, its own
-  ticker and lit front, save and load, and the Biomass recipes.
+  ticker and lit front, save and load, and the Biomass recipes;
+- Super Chargers and Water Coolers on the Biomass Burner, Heat Exhausts not attaching to it, and removing an upgrade
+  from it.
 
 ```bash
 ./gradlew runClient -Pharness
 ```
 
-This opens a flat test world, builds two Thermal Generators with upgrades and a Biomass Burner, saves screenshots of
+This opens a flat test world, builds two Thermal Generators and a Biomass Burner with upgrades, saves screenshots of
 the blocks, the windows and the JEI pages to `run/screenshots`, then quits.
 
 The GameTests and the harness are left out of the released jar.

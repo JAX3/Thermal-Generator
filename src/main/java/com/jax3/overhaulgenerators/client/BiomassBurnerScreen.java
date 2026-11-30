@@ -2,7 +2,11 @@ package com.jax3.overhaulgenerators.client;
 
 import com.jax3.overhaulgenerators.OverhaulGenerators;
 import com.jax3.overhaulgenerators.blockentity.BiomassBurnerBlockEntity;
+import com.jax3.overhaulgenerators.block.UpgradeType;
 import com.jax3.overhaulgenerators.blockentity.RunStatus;
+import com.jax3.overhaulgenerators.blockentity.UpgradeSet;
+import com.jax3.overhaulgenerators.config.Settings;
+import com.jax3.overhaulgenerators.config.TGConfig;
 import com.jax3.overhaulgenerators.logic.Format;
 import com.jax3.overhaulgenerators.menu.BiomassBurnerMenu;
 import java.util.ArrayList;
@@ -18,8 +22,8 @@ import net.minecraft.world.entity.player.Inventory;
 
 /**
  * The Biomass Burner's window, in the Thermal Generator's style. Left: the Biomass slot under its hopper lip, and the
- * flame (what's left of the current item). Middle: the FE bar. Right: a readout of its status, FE/t, output, burn
- * time left and how full it is. Hover anything for the numbers. Art: {@code textures/gui/biomass_burner.png}
+ * flame (what's left of the current item). Middle: the FE bar. Right: a readout of its status, FE/t, output and burn
+ * time left, and below it its Water Coolers and Super Chargers (working, or working/attached). Hover anything for the numbers. Art: {@code textures/gui/biomass_burner.png}
  * ({@code tools/generate_textures.py}).
  */
 public class BiomassBurnerScreen extends AbstractContainerScreen<BiomassBurnerMenu> {
@@ -27,7 +31,8 @@ public class BiomassBurnerScreen extends AbstractContainerScreen<BiomassBurnerMe
     private static final int TEX = 256;
     public static final int FLAME_X = 28, FLAME_Y = 45, FLAME_SIZE = 14, FLAME_U = 176, FLAME_V = 0;
     private static final int ENERGY_X = 51, ENERGY_Y = 18, ENERGY_W = 14, ENERGY_H = 60, ENERGY_U = 176, ENERGY_V = 16;
-    private static final int TEXT_X = 77;
+    private static final int TEXT_X = 77, ICON_Y = 67, ICON_U = 176, ICON_V = 90, ICON_SIZE = 8, ICON_STEP = 30;
+    private static final UpgradeType[] UPGRADES = {UpgradeType.WATER_COOLER, UpgradeType.SUPER_CHARGER};
     private static final int TEXT = 0xFFE8E2D6, TEXT_DIM = 0xFFA89F90, PANEL_TEXT = 0xFFD8F0D0, PANEL_DIM = 0xFF7F9C78,
             ENERGY_TEXT = 0xFFFF5A4A, BURN_TEXT = 0xFFFFB347;
 
@@ -63,6 +68,26 @@ public class BiomassBurnerScreen extends AbstractContainerScreen<BiomassBurnerMe
             int off = ENERGY_H - h;
             g.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, x + ENERGY_X, y + ENERGY_Y + off, ENERGY_U, ENERGY_V + off, ENERGY_W, h, TEX, TEX);
         }
+
+        // Upgrade icons, dimmed when none work.
+        for (int i = 0; i < UPGRADES.length; i++) {
+            int ix = x + TEXT_X + i * ICON_STEP;
+            g.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, ix, y + ICON_Y, ICON_U + i * ICON_SIZE, ICON_V, ICON_SIZE, ICON_SIZE, TEX, TEX);
+            if (activeCount(UPGRADES[i]) == 0) g.fill(ix, y + ICON_Y, ix + ICON_SIZE, y + ICON_Y + ICON_SIZE, 0xA0101810);
+        }
+    }
+
+    private int activeCount(UpgradeType type) {
+        return menu.value(type == UpgradeType.WATER_COOLER ? BiomassBurnerBlockEntity.DATA_COOLERS : BiomassBurnerBlockEntity.DATA_CHARGERS);
+    }
+
+    private int attachedCount(UpgradeType type) {
+        return menu.value(type == UpgradeType.WATER_COOLER ? BiomassBurnerBlockEntity.DATA_COOLERS_ATTACHED : BiomassBurnerBlockEntity.DATA_CHARGERS_ATTACHED);
+    }
+
+    /** Ticks left of the current item at the current fuel rate. */
+    private long ticksLeft() {
+        return (long) menu.value(BiomassBurnerBlockEntity.DATA_BURN_LEFT) / Math.max(1, menu.value(BiomassBurnerBlockEntity.DATA_FUEL_RATE));
     }
 
     @Override
@@ -72,15 +97,18 @@ public class BiomassBurnerScreen extends AbstractContainerScreen<BiomassBurnerMe
         RunStatus status = menu.status();
         g.text(font, Component.translatable(status.key()), TEXT_X, 20, status.color, false);
         int made = menu.value(BiomassBurnerBlockEntity.DATA_MADE);
-        g.text(font, Component.translatable("gui.overhaulgenerators.fe_per_tick", Format.grouped(made)), TEXT_X, 31, made > 0 ? ENERGY_TEXT : PANEL_DIM, false);
+        g.text(font, Component.translatable("gui.overhaulgenerators.fe_per_tick", Format.milli(made)), TEXT_X, 30, made > 0 ? ENERGY_TEXT : PANEL_DIM, false);
         int output = menu.value(BiomassBurnerBlockEntity.DATA_OUTPUT);
-        g.text(font, Component.translatable("gui.overhaulgenerators.biomass_burner.out", Format.grouped(output)), TEXT_X, 42,
+        g.text(font, Component.translatable("gui.overhaulgenerators.biomass_burner.out", Format.grouped(output)), TEXT_X, 40,
                 output > 0 ? PANEL_TEXT : PANEL_DIM, false);
-        int left = menu.value(BiomassBurnerBlockEntity.DATA_BURN_LEFT);
-        g.text(font, left > 0 ? Component.translatable("gui.overhaulgenerators.biomass_burner.left", Format.seconds(left))
-                : Component.translatable("gui.overhaulgenerators.burn.none"), TEXT_X, 53, left > 0 ? BURN_TEXT : PANEL_DIM, false);
-        g.text(font, Component.translatable("gui.overhaulgenerators.biomass_burner.stored",
-                Format.percent((int) ((long) menu.energy() * 1000 / menu.capacity()))), TEXT_X, 64, PANEL_TEXT, false);
+        boolean burning = menu.value(BiomassBurnerBlockEntity.DATA_BURN_LEFT) > 0;
+        g.text(font, burning ? Component.translatable("gui.overhaulgenerators.biomass_burner.left", Format.seconds(ticksLeft()))
+                : Component.translatable("gui.overhaulgenerators.burn.none"), TEXT_X, 50, burning ? BURN_TEXT : PANEL_DIM, false);
+        for (int i = 0; i < UPGRADES.length; i++) {
+            int active = activeCount(UPGRADES[i]), attached = attachedCount(UPGRADES[i]);
+            String count = active == attached ? String.valueOf(active) : active + "/" + attached;
+            g.text(font, count, TEXT_X + i * ICON_STEP + ICON_SIZE + 2, ICON_Y, active > 0 ? PANEL_TEXT : PANEL_DIM, false);
+        }
     }
 
     @Override
@@ -91,21 +119,25 @@ public class BiomassBurnerScreen extends AbstractContainerScreen<BiomassBurnerMe
         if (hoveredSlot != null && hoveredSlot.index == BiomassBurnerBlockEntity.SLOT_FUEL) {
             lines.add(Component.translatable("gui.overhaulgenerators.biomass_burner.slot"));
             lines.add(Component.translatable("gui.overhaulgenerators.biomass_burner.slot.desc").withStyle(ChatFormatting.GRAY));
-        } else if (isHovering(FLAME_X, FLAME_Y, FLAME_SIZE, FLAME_SIZE, mouseX, mouseY) || isHovering(TEXT_X, 52, 88, 10, mouseX, mouseY)) {
-            int left = menu.value(BiomassBurnerBlockEntity.DATA_BURN_LEFT);
-            if (left <= 0) {
+        } else if (isHovering(FLAME_X, FLAME_Y, FLAME_SIZE, FLAME_SIZE, mouseX, mouseY) || isHovering(TEXT_X, 49, 88, 10, mouseX, mouseY)) {
+            if (menu.value(BiomassBurnerBlockEntity.DATA_BURN_LEFT) <= 0) {
                 lines.add(Component.translatable("gui.overhaulgenerators.burn.none"));
             } else {
-                lines.add(Component.translatable("gui.overhaulgenerators.burn.left", Format.seconds(left)).withColor(BURN_TEXT));
+                lines.add(Component.translatable("gui.overhaulgenerators.burn.left", Format.seconds(ticksLeft())).withColor(BURN_TEXT));
+                lines.add(Component.translatable("gui.overhaulgenerators.fuel_rate", Format.factor(menu.value(BiomassBurnerBlockEntity.DATA_FUEL_RATE))));
+                lines.add(Component.translatable("gui.overhaulgenerators.fuel_rate.parts",
+                        Format.factor(menu.value(BiomassBurnerBlockEntity.DATA_CHARGER_FUEL)),
+                        Format.factor(menu.value(BiomassBurnerBlockEntity.DATA_COOLER_FUEL))).withStyle(ChatFormatting.GRAY));
                 if (menu.status() != RunStatus.RUNNING) {
                     lines.add(Component.translatable("gui.overhaulgenerators.burn.paused").withStyle(ChatFormatting.GRAY));
                 }
             }
         } else if (isHovering(ENERGY_X - 1, ENERGY_Y - 1, ENERGY_W + 2, ENERGY_H + 2, mouseX, mouseY)
-                || isHovering(TEXT_X, 30, 88, 10, mouseX, mouseY) || isHovering(TEXT_X, 41, 88, 10, mouseX, mouseY)
-                || isHovering(TEXT_X, 63, 88, 10, mouseX, mouseY)) {
+                || isHovering(TEXT_X, 29, 88, 10, mouseX, mouseY) || isHovering(TEXT_X, 39, 88, 10, mouseX, mouseY)) {
             lines.add(Component.translatable("gui.overhaulgenerators.energy", Format.grouped(menu.energy()), Format.grouped(menu.capacity())).withColor(ENERGY_TEXT));
-            lines.add(Component.translatable("gui.overhaulgenerators.energy.making", Format.grouped(menu.value(BiomassBurnerBlockEntity.DATA_MADE))));
+            lines.add(Component.translatable("gui.overhaulgenerators.energy.making", Format.milli(menu.value(BiomassBurnerBlockEntity.DATA_MADE))));
+            lines.add(Component.translatable("gui.overhaulgenerators.biomass_burner.formula", Format.grouped(TGConfig.burner().energyPerTick()),
+                    Format.factor(menu.value(BiomassBurnerBlockEntity.DATA_CHARGER_ENERGY))).withStyle(ChatFormatting.GRAY));
             lines.add(Component.translatable("gui.overhaulgenerators.energy.output", Format.grouped(menu.value(BiomassBurnerBlockEntity.DATA_OUTPUT)),
                     Format.grouped(menu.value(BiomassBurnerBlockEntity.DATA_MAX_OUTPUT))).withStyle(ChatFormatting.GRAY));
         } else if (isHovering(TEXT_X, 19, 88, 10, mouseX, mouseY)) {
@@ -115,6 +147,29 @@ public class BiomassBurnerScreen extends AbstractContainerScreen<BiomassBurnerMe
                     : status == RunStatus.RUNNING ? "status.overhaulgenerators.biomass_burner.running.desc" : status.key() + ".desc")
                     .withStyle(ChatFormatting.GRAY));
         }
+        for (int i = 0; i < UPGRADES.length && lines.isEmpty(); i++) {
+            if (isHovering(TEXT_X + i * ICON_STEP - 1, ICON_Y - 1, ICON_STEP - 2, ICON_SIZE + 2, mouseX, mouseY)) upgradeTooltip(lines, UPGRADES[i]);
+        }
         if (!lines.isEmpty()) g.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
+    }
+
+    private void upgradeTooltip(List<Component> lines, UpgradeType type) {
+        Settings s = TGConfig.settings();
+        int active = activeCount(type), attached = attachedCount(type);
+        lines.add(Component.translatable(type.key()));
+        lines.add(Component.translatable("gui.overhaulgenerators.upgrade.count", attached, active, UpgradeSet.limit(type, s)).withStyle(ChatFormatting.GRAY));
+        if (attached > active) {
+            lines.add(Component.translatable("gui.overhaulgenerators.upgrade.over_limit", s.maxUpgrades()).withStyle(ChatFormatting.GOLD));
+        }
+        if (type == UpgradeType.SUPER_CHARGER) {
+            lines.add(Component.translatable("gui.overhaulgenerators.biomass_burner.charger_effect",
+                    Format.factor(menu.value(BiomassBurnerBlockEntity.DATA_CHARGER_ENERGY)),
+                    Format.factor(menu.value(BiomassBurnerBlockEntity.DATA_CHARGER_FUEL))).withColor(ENERGY_TEXT));
+        } else {
+            lines.add(Component.translatable("gui.overhaulgenerators.biomass_burner.cooler_effect", menu.value(BiomassBurnerBlockEntity.DATA_WATERED),
+                    active, Format.factor(menu.value(BiomassBurnerBlockEntity.DATA_COOLER_FUEL))).withColor(0xFF5DA9FF));
+        }
+        lines.add(Component.translatable("gui.overhaulgenerators.biomass_burner." + (type == UpgradeType.SUPER_CHARGER ? "charger" : "cooler") + ".desc")
+                .withStyle(ChatFormatting.DARK_GRAY));
     }
 }

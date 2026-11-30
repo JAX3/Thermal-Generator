@@ -1,7 +1,6 @@
 package com.jax3.overhaulgenerators.block;
 
-import com.jax3.overhaulgenerators.blockentity.ThermalGeneratorBlockEntity;
-import com.jax3.overhaulgenerators.registry.ModBlocks;
+import com.jax3.overhaulgenerators.blockentity.UpgradeHost;
 import java.util.EnumMap;
 import java.util.Map;
 import net.minecraft.ChatFormatting;
@@ -28,8 +27,9 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * A generator upgrade: a half-slab that sits flat against the face of the block it was placed on. {@link #FACING} is
- * the way its working side faces, away from that block, so it is attached to a Thermal Generator when the block
- * behind it ({@code pos.relative(FACING.getOpposite())}) is one. The generator counts its upgrades by looking at its six
+ * the way its working side faces, away from that block, so it is attached to a machine when the block behind it
+ * ({@code pos.relative(FACING.getOpposite())}) is a Thermal Generator or Biomass Burner ({@link UpgradeHost}) that
+ * takes this kind of upgrade. The generator counts its upgrades by looking at its six
  * faces only (no area scan), and recounts at once whenever one is placed, broken or replaced.
  */
 public abstract class UpgradeBlock extends Block {
@@ -87,25 +87,23 @@ public abstract class UpgradeBlock extends Block {
         return pos.relative(state.getValue(FACING).getOpposite());
     }
 
-    /** The Thermal Generator this upgrade is mounted on, or null. */
-    public static @Nullable ThermalGeneratorBlockEntity generator(BlockGetter level, BlockPos pos, BlockState state) {
-        if (!(state.getBlock() instanceof UpgradeBlock)) return null;
-        BlockPos mount = mountPos(pos, state);
-        return level.getBlockState(mount).is(ModBlocks.THERMAL_GENERATOR.get())
-                && level.getBlockEntity(mount) instanceof ThermalGeneratorBlockEntity generator ? generator : null;
+    /** The machine this upgrade is mounted on, if it takes this kind of upgrade; else null. */
+    public static @Nullable UpgradeHost generator(BlockGetter level, BlockPos pos, BlockState state) {
+        if (!(state.getBlock() instanceof UpgradeBlock upgrade)) return null;
+        return level.getBlockEntity(mountPos(pos, state)) instanceof UpgradeHost host && host.accepts(upgrade.type()) ? host : null;
     }
 
     @Override
     protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
         super.onPlace(state, level, pos, oldState, movedByPiston);
-        ThermalGeneratorBlockEntity generator = generator(level, pos, state);
+        UpgradeHost generator = generator(level, pos, state);
         if (generator != null) generator.markUpgradesDirty();
     }
 
     @Override
     protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
         super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
-        if (level.getBlockEntity(mountPos(pos, state)) instanceof ThermalGeneratorBlockEntity generator) generator.markUpgradesDirty();
+        if (level.getBlockEntity(mountPos(pos, state)) instanceof UpgradeHost generator) generator.markUpgradesDirty();
     }
 
     /** Right-click: says whether it's attached and working. */
@@ -117,8 +115,14 @@ public abstract class UpgradeBlock extends Block {
 
     /** "Attached and working", "attached but over the limit" or "not attached". */
     public static Component attachmentMessage(Level level, BlockPos pos, BlockState state) {
-        ThermalGeneratorBlockEntity generator = generator(level, pos, state);
-        if (generator == null) return Component.translatable("message.overhaulgenerators.upgrade.not_attached").withStyle(ChatFormatting.GRAY);
+        UpgradeHost generator = generator(level, pos, state);
+        if (generator == null) {
+            if (level.getBlockEntity(mountPos(pos, state)) instanceof UpgradeHost) {
+                return Component.translatable("message.overhaulgenerators.upgrade.not_here." + ((UpgradeBlock) state.getBlock()).type().name().toLowerCase(java.util.Locale.ROOT))
+                        .withStyle(ChatFormatting.GOLD);
+            }
+            return Component.translatable("message.overhaulgenerators.upgrade.not_attached").withStyle(ChatFormatting.GRAY);
+        }
         return generator.isActiveUpgrade(pos)
                 ? Component.translatable("message.overhaulgenerators.upgrade.active").withStyle(ChatFormatting.GREEN)
                 : Component.translatable("message.overhaulgenerators.upgrade.over_limit").withStyle(ChatFormatting.GOLD);

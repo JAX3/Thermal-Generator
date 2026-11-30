@@ -2,13 +2,20 @@ package com.jax3.overhaulgenerators.blockentity;
 
 import com.jax3.overhaulgenerators.biomass.BiomassFuel;
 import com.jax3.overhaulgenerators.block.BiomassBurnerBlock;
+import com.jax3.overhaulgenerators.block.UpgradeType;
 import com.jax3.overhaulgenerators.config.BurnerSettings;
+import com.jax3.overhaulgenerators.config.Settings;
 import com.jax3.overhaulgenerators.config.TGConfig;
+import com.jax3.overhaulgenerators.logic.HeatModel;
+import com.jax3.overhaulgenerators.logic.HeatState;
+import com.jax3.overhaulgenerators.logic.UpgradeEffects;
 import com.jax3.overhaulgenerators.menu.BiomassBurnerMenu;
 import com.jax3.overhaulgenerators.menu.Int32Data;
 import com.jax3.overhaulgenerators.registry.ModBlockEntities;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -31,14 +38,22 @@ import org.jspecify.annotations.Nullable;
 /**
  * The Biomass Burner. Its one slot takes Biomass (anything in the {@link BiomassFuel} data map). Each tick it burns,
  * it makes the configured FE; it pauses while its buffer is full, and pushes FE into neighbours that take it.
+ *
+ * <p>Water Coolers and Super Chargers attach to its faces as they do to the Thermal Generator, with the same config
+ * (limits, bonuses, diminishing returns and stacking): Super Chargers multiply its FE/t and how fast it burns; each
+ * Water Cooler with water makes Biomass last longer, using water while it burns. It has no heat, so Heat Exhausts
+ * don't attach and the coolers' cooling does nothing here. FE is worked out in milli-FE with the fraction carried, and
+ * burn time in milli-ticks, as in the Thermal Generator.
  */
-public class BiomassBurnerBlockEntity extends BlockEntity implements WorldlyContainer, MenuProvider {
+public class BiomassBurnerBlockEntity extends BlockEntity implements WorldlyContainer, MenuProvider, UpgradeHost {
     public static final int SLOT_FUEL = 0;
     private static final int[] SLOTS = {SLOT_FUEL};
 
     // Synced to the window (see BiomassBurnerMenu).
     public static final int DATA_ENERGY = 0, DATA_CAPACITY = 1, DATA_MADE = 2, DATA_OUTPUT = 3, DATA_BURN_LEFT = 4,
-            DATA_BURN_TOTAL = 5, DATA_STATUS = 6, DATA_MAX_OUTPUT = 7, DATA_COUNT = 8;
+            DATA_BURN_TOTAL = 5, DATA_STATUS = 6, DATA_MAX_OUTPUT = 7, DATA_FUEL_RATE = 8, DATA_CHARGER_ENERGY = 9,
+            DATA_CHARGER_FUEL = 10, DATA_COOLER_FUEL = 11, DATA_COOLERS = 12, DATA_COOLERS_ATTACHED = 13, DATA_CHARGERS = 14,
+            DATA_CHARGERS_ATTACHED = 15, DATA_WATERED = 16, DATA_COUNT = 17;
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(1, ItemStack.EMPTY);
     private final GeneratorEnergy energy;
@@ -46,12 +61,19 @@ public class BiomassBurnerBlockEntity extends BlockEntity implements WorldlyCont
     private final EnergyPush push = new EnergyPush();
 
     // Saved.
-    private int burnLeft, burnTotal;
+    private int burnLeftMilli, burnTotalMilli;
+    private long carryMilli;
 
     // Worked out each tick (shown in the window).
     private RunStatus status = RunStatus.NO_FUEL;
-    private int madeLastTick, outputLastTick;
+    private long madeMilli;
+    private int outputLastTick;
+    private int fuelRate = 1000, chargerEnergy = 1000, chargerFuel = 1000, coolerFuel = 1000, watered;
     private int lastComparator = -1;
+
+    // Attachment, recounted only when a neighbour changes.
+    private UpgradeSet upgrades = UpgradeSet.EMPTY;
+    private boolean upgradesDirty = true;
 
     public BiomassBurnerBlockEntity(BlockPos pos, BlockState state) {
         super(ModBlockEntities.BIOMASS_BURNER.get(), pos, state);
@@ -62,20 +84,45 @@ public class BiomassBurnerBlockEntity extends BlockEntity implements WorldlyCont
     public void serverTick() {
         if (!(level instanceof ServerLevel serverLevel)) return;
         BurnerSettings s = TGConfig.burner();
+        Settings us = TGConfig.settings(); // the upgrades' numbers are shared with the Thermal Generator
         energy.refreshLimits(s.energyCapacity(), s.maxOutputPerTick());
+        if (upgradesDirty) refreshUpgrades(us);
+
+        // Upgrade factors.
+        List<WaterCoolerBlockEntity> coolers = coolers();
+        watered = 0;
+        for (WaterCoolerBlockEntity cooler : coolers) {
+            if (cooler.tank().getAmount() >= us.coolerWaterPerTick()) watered++;
+        }
+        int chargers = upgrades.activeCount(UpgradeType.SUPER_CHARGER);
+        chargerEnergy = UpgradeEffects.chargerEnergy(chargers, us);
+        chargerFuel = UpgradeEffects.chargerFuel(chargers, us);
+        coolerFuel = UpgradeEffects.coolerFuel(watered, us);
+        fuelRate = HeatModel.fuelRate(chargerFuel, coolerFuel);
 
         if (s.pauseWhenFull() && energy.isFull()) {
             status = RunStatus.BUFFER_FULL;
         } else {
-            status = burnLeft > 0 ? RunStatus.RUNNING : startNextFuel(s);
+            status = burnLeftMilli > 0 ? RunStatus.RUNNING : startNextFuel(s);
         }
-        madeLastTick = 0;
-        if (status == RunStatus.RUNNING) {
-            madeLastTick = energy.add(s.energyPerTick());
-            burnLeft--;
+        madeMilli = 0;
+        boolean running = status == RunStatus.RUNNING;
+        if (running) {
+            madeMilli = (long) s.energyPerTick() * chargerEnergy;
+            long[] split = HeatModel.carry(carryMilli, madeMilli);
+            int whole = (int) Math.min(Integer.MAX_VALUE, split[0]);
+            carryMilli = split[1];
+            if (energy.add(whole) < whole) carryMilli = 0; // full: what didn't fit is lost, fraction too
+            burnLeftMilli -= fuelRate;
             setChanged();
         }
-        outputLastTick = s.pushEnergy() ? push.push(serverLevel, worldPosition, energy, s.maxOutputPerTick(), p -> false) : 0;
+        // Coolers with water use it while the burner burns.
+        for (WaterCoolerBlockEntity cooler : coolers) {
+            boolean using = running && cooler.tank().getAmount() >= us.coolerWaterPerTick();
+            if (using) cooler.tank().drain(us.coolerWaterPerTick());
+            cooler.report(using, 0);
+        }
+        outputLastTick = s.pushEnergy() ? push.push(serverLevel, worldPosition, energy, s.maxOutputPerTick(), upgrades::isActive) : 0;
 
         boolean lit = status == RunStatus.RUNNING;
         BlockState state = getBlockState();
@@ -94,15 +141,58 @@ public class BiomassBurnerBlockEntity extends BlockEntity implements WorldlyCont
         ItemStack fuel = items.get(SLOT_FUEL);
         int ticks = s.burnTicks(BiomassFuel.burnTime(fuel));
         if (ticks <= 0) {
-            burnTotal = 0;
+            burnLeftMilli = Math.max(0, burnLeftMilli);
+            burnTotalMilli = 0;
             return RunStatus.NO_FUEL;
         }
         fuel.shrink(1);
         if (fuel.isEmpty()) items.set(SLOT_FUEL, ItemStack.EMPTY);
-        burnTotal = ticks;
-        burnLeft = ticks;
+        burnTotalMilli = (int) Math.min(Integer.MAX_VALUE, ticks * 1000L);
+        // A fraction of a tick overrun on the last item comes off this one, so nothing is lost or gained.
+        burnLeftMilli += burnTotalMilli;
         setChanged();
         return RunStatus.RUNNING;
+    }
+
+    // --- Upgrades --------------------------------------------------------------------------------------------------
+
+    @Override
+    public boolean accepts(UpgradeType type) {
+        return type != UpgradeType.HEAT_EXHAUST;
+    }
+
+    @Override
+    public void markUpgradesDirty() {
+        upgradesDirty = true;
+    }
+
+    @Override
+    public boolean isActiveUpgrade(BlockPos pos) {
+        if (upgradesDirty && level != null) refreshUpgrades(TGConfig.settings());
+        return upgrades.isActive(pos);
+    }
+
+    public UpgradeSet upgrades() {
+        return upgrades;
+    }
+
+    private void refreshUpgrades(Settings us) {
+        UpgradeSet old = upgrades;
+        upgrades = UpgradeSet.scan(level, worldPosition, us, this::accepts);
+        upgradesDirty = false;
+        for (BlockPos pos : old.active(UpgradeType.WATER_COOLER)) {
+            if (!upgrades.isActive(pos) && level.getBlockEntity(pos) instanceof WaterCoolerBlockEntity cooler) cooler.report(false, 0);
+        }
+    }
+
+    private List<WaterCoolerBlockEntity> coolers() {
+        List<BlockPos> positions = upgrades.active(UpgradeType.WATER_COOLER);
+        if (positions.isEmpty()) return List.of();
+        List<WaterCoolerBlockEntity> list = new ArrayList<>(positions.size());
+        for (BlockPos pos : positions) {
+            if (level.getBlockEntity(pos) instanceof WaterCoolerBlockEntity cooler) list.add(cooler);
+        }
+        return list;
     }
 
     // --- State for the window, comparators and tests ---------------------------------------------------------------
@@ -111,30 +201,59 @@ public class BiomassBurnerBlockEntity extends BlockEntity implements WorldlyCont
         return switch (index) {
             case DATA_ENERGY -> energy.getEnergy();
             case DATA_CAPACITY -> energy.getCapacity();
-            case DATA_MADE -> madeLastTick;
+            case DATA_MADE -> (int) Math.min(Integer.MAX_VALUE, madeMilli);
             case DATA_OUTPUT -> outputLastTick;
-            case DATA_BURN_LEFT -> burnLeft;
-            case DATA_BURN_TOTAL -> burnTotal;
+            case DATA_BURN_LEFT -> Math.max(0, burnLeftMilli);
+            case DATA_BURN_TOTAL -> burnTotalMilli;
             case DATA_STATUS -> status.ordinal();
             case DATA_MAX_OUTPUT -> TGConfig.burner().maxOutputPerTick();
+            case DATA_FUEL_RATE -> fuelRate;
+            case DATA_CHARGER_ENERGY -> chargerEnergy;
+            case DATA_CHARGER_FUEL -> chargerFuel;
+            case DATA_COOLER_FUEL -> coolerFuel;
+            case DATA_COOLERS -> upgrades.activeCount(UpgradeType.WATER_COOLER);
+            case DATA_COOLERS_ATTACHED -> upgrades.attachedCount(UpgradeType.WATER_COOLER);
+            case DATA_CHARGERS -> upgrades.activeCount(UpgradeType.SUPER_CHARGER);
+            case DATA_CHARGERS_ATTACHED -> upgrades.attachedCount(UpgradeType.SUPER_CHARGER);
+            case DATA_WATERED -> watered;
             default -> 0;
         };
     }
 
+    @Override
     public RunStatus status() {
         return status;
+    }
+
+    /** It has no heat (for the Water Cooler's window). */
+    @Override
+    public int heatMilli() {
+        return 0;
+    }
+
+    @Override
+    public HeatState heatState() {
+        return HeatState.OPTIMAL;
+    }
+
+    public long madeMilli() {
+        return madeMilli;
+    }
+
+    public int fuelRate() {
+        return fuelRate;
     }
 
     public GeneratorEnergy energy() {
         return energy;
     }
 
-    public int burnLeft() {
-        return burnLeft;
+    public int burnLeftMilli() {
+        return burnLeftMilli;
     }
 
-    public int burnTotal() {
-        return burnTotal;
+    public int burnTotalMilli() {
+        return burnTotalMilli;
     }
 
     /** 0 when empty, 1-15 by how full the FE buffer is. */
@@ -152,8 +271,11 @@ public class BiomassBurnerBlockEntity extends BlockEntity implements WorldlyCont
         items.clear();
         ContainerHelper.loadAllItems(input, items);
         energy.deserialize(input.childOrEmpty("energy"));
-        burnLeft = Math.max(0, input.getIntOr("burn_left", 0));
-        burnTotal = Math.max(0, input.getIntOr("burn_total", 0));
+        // 1.1.0 saved whole ticks under burn_left/burn_total.
+        burnLeftMilli = input.getIntOr("burn_left_milli", Math.max(0, input.getIntOr("burn_left", 0)) * 1000);
+        burnTotalMilli = input.getIntOr("burn_total_milli", Math.max(0, input.getIntOr("burn_total", 0)) * 1000);
+        carryMilli = input.getLongOr("carry", 0L);
+        upgradesDirty = true;
     }
 
     @Override
@@ -161,8 +283,9 @@ public class BiomassBurnerBlockEntity extends BlockEntity implements WorldlyCont
         super.saveAdditional(output);
         ContainerHelper.saveAllItems(output, items);
         energy.serialize(output.child("energy"));
-        output.putInt("burn_left", burnLeft);
-        output.putInt("burn_total", burnTotal);
+        output.putInt("burn_left_milli", burnLeftMilli);
+        output.putInt("burn_total_milli", burnTotalMilli);
+        output.putLong("carry", carryMilli);
     }
 
     @Override

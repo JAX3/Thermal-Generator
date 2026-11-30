@@ -69,7 +69,7 @@ public class WaterCoolerBlockEntity extends BlockEntity implements MenuProvider 
 
     private int dataValue(int index) {
         Settings s = TGConfig.settings();
-        ThermalGeneratorBlockEntity generator = level == null ? null : UpgradeBlock.generator(level, worldPosition, getBlockState());
+        UpgradeHost generator = level == null ? null : UpgradeBlock.generator(level, worldPosition, getBlockState());
         int link = generator == null ? LINK_NONE : generator.isActiveUpgrade(worldPosition) ? LINK_ACTIVE : LINK_OVER_LIMIT;
         return switch (index) {
             case DATA_WATER -> tank().getAmount();

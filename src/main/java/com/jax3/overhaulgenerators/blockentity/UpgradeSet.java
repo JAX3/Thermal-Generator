@@ -9,6 +9,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.level.BlockGetter;
@@ -31,8 +32,8 @@ public final class UpgradeSet {
         this.activePositions = activePositions;
     }
 
-    /** Looks at the generator's six faces. */
-    public static UpgradeSet scan(BlockGetter level, BlockPos generator, Settings s) {
+    /** Looks at the generator's six faces, counting only the kinds it {@code accepts}. */
+    public static UpgradeSet scan(BlockGetter level, BlockPos generator, Settings s, Predicate<UpgradeType> accepts) {
         Map<UpgradeType, List<BlockPos>> active = new EnumMap<>(UpgradeType.class);
         Map<UpgradeType, Integer> attached = new EnumMap<>(UpgradeType.class);
         Set<BlockPos> positions = new HashSet<>();
@@ -43,6 +44,7 @@ public final class UpgradeSet {
             BlockState state = level.getBlockState(pos);
             if (!(state.getBlock() instanceof UpgradeBlock upgrade) || state.getValue(UpgradeBlock.FACING) != face) continue;
             UpgradeType type = upgrade.type();
+            if (!accepts.test(type)) continue;
             attached.merge(type, 1, Integer::sum);
             List<BlockPos> list = active.get(type);
             if (total < s.maxUpgrades() && list.size() < limit(type, s)) {

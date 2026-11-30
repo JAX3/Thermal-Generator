@@ -47,7 +47,7 @@ import org.jspecify.annotations.Nullable;
  * tick it follows the order documented in {@link HeatModel}: count upgrades, burn, make FE, add heat, cool, check
  * for shutdown, push FE out. All maths is whole numbers (see {@link HeatModel}).
  */
-public class ThermalGeneratorBlockEntity extends BlockEntity implements WorldlyContainer, MenuProvider {
+public class ThermalGeneratorBlockEntity extends BlockEntity implements WorldlyContainer, MenuProvider, UpgradeHost {
     public static final int SLOT_FUEL = 0, SLOT_OUTPUT = 1;
     private static final int[] SLOTS = {SLOT_FUEL, SLOT_OUTPUT};
 
@@ -243,14 +243,20 @@ public class ThermalGeneratorBlockEntity extends BlockEntity implements WorldlyC
 
     // --- Upgrades ------------------------------------------------------------------------------------------------
 
+    @Override
+    public boolean accepts(UpgradeType type) {
+        return true;
+    }
+
     /** An upgrade or other neighbour changed: recount on the next tick. */
+    @Override
     public void markUpgradesDirty() {
         upgradesDirty = true;
     }
 
     private void refreshUpgrades(Settings s) {
         UpgradeSet old = upgrades;
-        upgrades = UpgradeSet.scan(level, worldPosition, s);
+        upgrades = UpgradeSet.scan(level, worldPosition, s, this::accepts);
         upgradesDirty = false;
         // Exhausts that stopped counting (removed or over the limit) stop their fans; coolers stop showing cooling.
         for (BlockPos pos : old.active(UpgradeType.HEAT_EXHAUST)) {
@@ -284,6 +290,7 @@ public class ThermalGeneratorBlockEntity extends BlockEntity implements WorldlyC
         }
     }
 
+    @Override
     public boolean isActiveUpgrade(BlockPos pos) {
         if (upgradesDirty && level != null) refreshUpgrades(TGConfig.settings());
         return upgrades.isActive(pos);
@@ -332,10 +339,12 @@ public class ThermalGeneratorBlockEntity extends BlockEntity implements WorldlyC
         };
     }
 
+    @Override
     public HeatState heatState() {
         return HeatModel.state(heatMilli, shutdown, TGConfig.settings());
     }
 
+    @Override
     public RunStatus status() {
         return status;
     }
@@ -344,6 +353,7 @@ public class ThermalGeneratorBlockEntity extends BlockEntity implements WorldlyC
         return energy;
     }
 
+    @Override
     public int heatMilli() {
         return heatMilli;
     }

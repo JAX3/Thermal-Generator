@@ -27,6 +27,7 @@ import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.Nullable;
 
@@ -87,6 +88,13 @@ public class BiomassBurnerBlock extends BaseEntityBlock {
             serverPlayer.openMenu(burner, pos);
         }
         return InteractionResult.SUCCESS;
+    }
+
+    /** A block next to it changed: an upgrade may have been added or removed. */
+    @Override
+    protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, @Nullable Orientation orientation, boolean movedByPiston) {
+        super.neighborChanged(state, level, pos, neighborBlock, orientation, movedByPiston);
+        if (level.getBlockEntity(pos) instanceof BiomassBurnerBlockEntity burner) burner.markUpgradesDirty();
     }
 
     @Override
