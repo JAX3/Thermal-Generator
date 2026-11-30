@@ -201,6 +201,8 @@ make up to about 12 mB/t.
 
   It keeps making FE while it slows down. A comparator reads the rotor speed. Reaching full speed earns *Full Steam
   Ahead*.
+- **Full buffer:** while its FE buffer is full it stops taking steam and the rotor slows (`steamTurbine.pauseWhenFull`;
+  turn it off to keep it running and waste the FE).
 - **Condenser:** 60% of the water in the steam it uses goes back down into the Boiler below (`condenserReturnPercent`,
   at most 90%). With one Boiler on a Thermal Generator the Boiler then needs only about 0.24 mB/t of fresh water
   instead of 0.6, so a full tank lasts about 55 minutes of running. Water that can't go anywhere drips away.
@@ -368,6 +370,12 @@ The Thermal Generator, upgrade, Biomass Burner, Boiler, Steam Turbine and steam 
 
 Biomass and the Block of Biomass are the Biomass Burner mod's own art. `tools/biomass_textures.py` samples the
 original 572×574 Block of Biomass art down to 16×16 (Minecraft can't use the original size).
+
+## Test world
+
+[`test-world/OG-Test-World.zip`](test-world/OG-Test-World.zip) is a creative world with every machine set up and
+running, including two Boiler and Steam Turbine stacks. [`test-world/README.md`](test-world/README.md) says how to
+open it and where everything is, and `./gradlew runClient -PtestWorld` rebuilds it.
 
 ## Design notes
 

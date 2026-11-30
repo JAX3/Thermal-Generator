@@ -108,6 +108,7 @@ public final class TGConfig {
     public static final ModConfigSpec.IntValue TURBINE_ENERGY_CAPACITY;
     public static final ModConfigSpec.IntValue TURBINE_MAX_OUTPUT;
     public static final ModConfigSpec.IntValue TURBINE_CONDENSER_PERCENT;
+    public static final ModConfigSpec.BooleanValue TURBINE_PAUSE_WHEN_FULL;
 
     private static volatile Settings current;
     private static volatile BoilerSettings currentBoiler;
@@ -308,6 +309,8 @@ public final class TGConfig {
                 .defineInRange("maxOutputPerTick", 400, 0, 1_000_000_000);
         TURBINE_CONDENSER_PERCENT = b.comment("Share of the water in the steam it uses that its condenser sends back down into the block below (the Boiler).")
                 .defineInRange("condenserReturnPercent", 60, 0, 90);
+        TURBINE_PAUSE_WHEN_FULL = b.comment("Stop taking steam while the FE buffer is full (the rotor slows down). If false it keeps running and the FE is lost.")
+                .define("pauseWhenFull", true);
         b.pop();
 
         SPEC = b.build();

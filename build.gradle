@@ -39,6 +39,11 @@ neoForge {
                 systemProperty 'overhaulgenerators.harness', 'true'
                 programArguments.addAll '--width', '1280', '--height', '720'
             }
+            // ./gradlew runClient -PtestWorld : builds the test world in run/saves/OG Test World, saves it, quits
+            if (project.hasProperty('testWorld')) {
+                systemProperty 'overhaulgenerators.testWorld', 'true'
+                programArguments.addAll '--width', '1280', '--height', '720'
+            }
         }
         server {
             server()

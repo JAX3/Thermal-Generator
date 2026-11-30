@@ -12,7 +12,7 @@ public record BoilerSettings(
         int waterCapacity, int steamCapacity, double diminishing, boolean safetyValve,
         // Steam Turbine
         int turbineMaxSteamPerTick, int turbineRatedEnergy, int turbineSpinUpPpm, int turbineSpinDownPpm,
-        int turbineSteamCapacity, int turbineEnergyCapacity, int turbineMaxOutput, int condenserPermille) {
+        int turbineSteamCapacity, int turbineEnergyCapacity, int turbineMaxOutput, int condenserPermille, boolean turbinePauseWhenFull) {
     public static final BoilerSettings DEFAULTS = build(false);
 
     public static BoilerSettings fromConfig() {
@@ -29,7 +29,8 @@ public record BoilerSettings(
                 Math.max(1, (int) Math.round(get(TGConfig.TURBINE_SPIN_UP, loaded) * 10_000)),
                 Math.max(1, (int) Math.round(get(TGConfig.TURBINE_SPIN_DOWN, loaded) * 10_000)),
                 get(TGConfig.TURBINE_STEAM_CAPACITY, loaded), get(TGConfig.TURBINE_ENERGY_CAPACITY, loaded),
-                get(TGConfig.TURBINE_MAX_OUTPUT, loaded), Math.min(900, get(TGConfig.TURBINE_CONDENSER_PERCENT, loaded) * 10));
+                get(TGConfig.TURBINE_MAX_OUTPUT, loaded), Math.min(900, get(TGConfig.TURBINE_CONDENSER_PERCENT, loaded) * 10),
+                get(TGConfig.TURBINE_PAUSE_WHEN_FULL, loaded));
     }
 
     private static <T> T get(ModConfigSpec.ConfigValue<T> value, boolean loaded) {
@@ -49,16 +50,23 @@ public record BoilerSettings(
     public BoilerSettings withSafetyValve(boolean on) {
         return new BoilerSettings(maxBoilers, boilPointPermille, maxHeatPerTickMilli, steamPerHeat, steamExpansion, waterCapacity, steamCapacity,
                 diminishing, on, turbineMaxSteamPerTick, turbineRatedEnergy, turbineSpinUpPpm, turbineSpinDownPpm,
-                turbineSteamCapacity, turbineEnergyCapacity, turbineMaxOutput, condenserPermille);
+                turbineSteamCapacity, turbineEnergyCapacity, turbineMaxOutput, condenserPermille, turbinePauseWhenFull);
     }
 
     /** Full rotor speed, in ppm. */
     public static final int FULL_SPEED = 1_000_000;
 
+    /** A copy with the Turbine's pause-when-full rule set (the test world). */
+    public BoilerSettings withTurbinePause(boolean pause) {
+        return new BoilerSettings(maxBoilers, boilPointPermille, maxHeatPerTickMilli, steamPerHeat, steamExpansion, waterCapacity, steamCapacity,
+                diminishing, safetyValve, turbineMaxSteamPerTick, turbineRatedEnergy, turbineSpinUpPpm, turbineSpinDownPpm,
+                turbineSteamCapacity, turbineEnergyCapacity, turbineMaxOutput, condenserPermille, pause);
+    }
+
     /** A copy with the steam tank's size set (GameTests). */
     public BoilerSettings withSteamCapacity(int capacity) {
         return new BoilerSettings(maxBoilers, boilPointPermille, maxHeatPerTickMilli, steamPerHeat, steamExpansion, waterCapacity, capacity,
                 diminishing, safetyValve, turbineMaxSteamPerTick, turbineRatedEnergy, turbineSpinUpPpm, turbineSpinDownPpm,
-                turbineSteamCapacity, turbineEnergyCapacity, turbineMaxOutput, condenserPermille);
+                turbineSteamCapacity, turbineEnergyCapacity, turbineMaxOutput, condenserPermille, turbinePauseWhenFull);
     }
 }

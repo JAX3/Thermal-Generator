@@ -124,7 +124,7 @@ public class SteamTurbineBlockEntity extends BlockEntity implements MenuProvider
         energy.refreshLimits(b.turbineEnergyCapacity(), b.turbineMaxOutput());
 
         // Steam in sets the speed the rotor wants.
-        boolean full = energy.isFull();
+        boolean full = b.turbinePauseWhenFull() && energy.isFull();
         steamUsed = full ? 0 : steam.drain(b.turbineMaxSteamPerTick());
         targetPpm = (int) Math.min(BoilerSettings.FULL_SPEED, (long) steamUsed * BoilerSettings.FULL_SPEED / Math.max(1, b.turbineMaxSteamPerTick()));
         int before = speedPpm;
