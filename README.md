@@ -269,6 +269,11 @@ The Thermal Generator, upgrade and Biomass Burner textures and their windows are
 Biomass and the Block of Biomass are the Biomass Burner mod's own art. `tools/biomass_textures.py` samples the
 original 572×574 Block of Biomass art down to 16×16 (Minecraft can't use the original size).
 
+## Planned
+
+- **Boiler and Steam Turbine:** turning the generator's extra heat into steam and spinning a turbine with its own
+  model. See [docs/plans/steam_turbine.md](docs/plans/steam_turbine.md). Not built yet.
+
 ## License
 
 MIT, see `LICENSE`.
