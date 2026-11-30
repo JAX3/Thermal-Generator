@@ -5,7 +5,7 @@ Status: **planned, not built.** Decisions so far:
 - **Steam Turbine:** two blocks tall, with a big rotor.
 - **Power:** the rotor's speed sets the power. The steam supply only decides how fast it spins.
 - **Biomass Burner:** gets heat, so it can drive a Boiler too.
-- **Condenser return:** not decided, so it is left for later.
+- **Condenser return:** yes. The Turbine condenses part of its used steam back into water for the Boiler below.
 
 ## The idea
 
@@ -19,7 +19,7 @@ turns the extra heat into power:
 
 ```
                       [ Turbine (top)    ]  rotor casing, exhaust stack
-                      [ Turbine (bottom) ]  steam inlet underneath, FE terminal on the back
+                      [ Turbine (bottom) ]  steam inlet underneath, FE terminal on the back, condensate back down
 [Thermal Generator] → [ Boiler           ]  back against the generator; water in; steam out of the top
  or Biomass Burner
 ```
@@ -132,6 +132,27 @@ A two-block machine, like a door.
 - **FE out:** from the lower half's back terminal and its sides, through the shared `EnergyPush` (never into the Boiler
   below).
 
+### Condenser return (decision 5)
+
+The steam a Turbine uses doesn't all escape. A condenser in its base turns part of it back into water and sends it
+down into the block below (normally the Boiler that feeds it), through that block's fluid handler from above.
+
+```
+water back = steamUsed ÷ steamExpansion × condenserReturn          (milli-mB, fraction carried)
+```
+
+- **Default `condenserReturn`:** 60%. One Boiler on a Thermal Generator makes 6 mB/t of steam from 0.6 mB/t of water.
+  With 0.36 mB/t returned, it only needs **0.24 mB/t of fresh water**, and a full 16,000 mB tank lasts about 18
+  hours of play instead of about 7.
+- **Water only goes down,** and only into a handler that takes water: a Boiler, or another mod's tank or pipe.
+- **If it can't go anywhere,** because the Boiler is full or nothing is below, it drips away. It shows as falling
+  water particles under the turbine, and there's no other penalty.
+- **Never a loop of free water:** the return is always less than the water boiled (`condenserReturn` is capped at
+  90%), so a Boiler still needs topping up.
+- **The rest of the steam** leaves through the exhaust stack as white puffs, as before.
+- **Window:** the Turbine shows "Condensate: x mB/t back", and the Boiler shows "Returned: x mB/t" next to its water
+  gauge.
+
 ### Rotor speed sets the power (decision 3)
 
 The steam supply only sets how fast the rotor **wants** to spin. The rotor's actual speed is what makes the FE.
@@ -155,6 +176,7 @@ FE per tick = ratedEnergyPerTick × speed                              (milli-FE
 | `ratedEnergyPerTick` | 100 FE/t at full speed |
 | `spinUp` / `spinDown` | 0.5% / 0.25% per tick |
 | `steamCapacity` / `energyCapacity` / `maxOutputPerTick` | 8,000 mB / 40,000 FE / 400 FE/t |
+| `condenserReturnPercent` | 60 (0–90) |
 
 **What that gives:**
 - **One Boiler on a Thermal Generator** (6 mB/t): 15% speed, **15 FE/t**. Together with the generator's better
@@ -232,23 +254,27 @@ These numbers need checking in play before release. A balance GameTest pins them
 9. The rotor spins up and down at the configured rates. FE per tick equals `rated × speed` exactly, with the fraction
    carried, including while it slows down with no steam.
 10. The Turbine accepts only `c:steam`, and pushes FE but not into the Boiler.
-11. The Biomass Burner heats up, settles at about 50%, and drives a Boiler. Its efficiency follows its own table, and
+11. Condenser return: exactly `steamUsed ÷ steamExpansion × return` of water goes into the Boiler below, with the
+    fraction carried over 100 ticks. Nothing is returned when the Boiler is full or absent, and the setting is capped
+    at 90%.
+12. The Biomass Burner heats up, settles at about 50%, and drives a Boiler. Its efficiency follows its own table, and
     old saves load with 0 heat.
-12. Water Coolers and Heat Exhausts on the burner: cooling plus their burner bonuses.
-13. Save and load for all three machines (rotor speed, carried fraction, tanks); the Boiler keeps its water as an
+13. Water Coolers and Heat Exhausts on the burner: cooling plus their burner bonuses.
+14. Save and load for all three machines (rotor speed, carried fractions, tanks); the Boiler keeps its water as an
     item.
-14. **Balance:** with default config, each stack settles at the points in this plan.
-15. JUnit tests for the new maths: excess heat, steam conversion, rotor speed and FE, and the burner's heat.
+15. **Balance:** with default config, each stack settles at the points in this plan, including the net water use with
+    the condenser.
+16. JUnit tests for the new maths: excess heat, steam conversion, rotor speed and FE, condensate, and the burner's
+    heat.
 
 ## Build order
 
-1. Steam fluid, then Biomass Burner heat (its config, logic, window gauge, tests 11–12).
+1. Steam fluid, then Biomass Burner heat (its config, logic, window gauge, tests 12–13).
 2. Boiler: block, tanks, bucket slot, `HeatModel` step, then tests 1–7.
-3. Turbine: two-block placement, rotor logic, FE, then tests 8–10 and 13–14.
+3. Turbine: two-block placement, rotor logic, FE, condenser return, then tests 8–11 and 14–15.
 4. Models, rotor renderer, textures, and the windows.
 5. JEI, recipes, advancement, lang, README, harness scenes and screenshots, then release as 1.3.0.
 
 ## Still open
 
-- **Condenser return:** should the Turbine send part of the used steam back to the Boiler below as water? Left for
-  later unless wanted now.
+Nothing. All five questions are answered, and the plan is ready to build when you say so.
