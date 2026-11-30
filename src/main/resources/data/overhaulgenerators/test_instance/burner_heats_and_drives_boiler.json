@@ -1,0 +1,8 @@
+{
+  "type": "minecraft:function",
+  "function": "overhaulgenerators:burner_heats_and_drives_boiler",
+  "environment": "overhaulgenerators:default",
+  "structure": "overhaulgenerators:empty",
+  "max_ticks": 200,
+  "required": true
+}

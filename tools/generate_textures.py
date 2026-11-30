@@ -686,12 +686,12 @@ def burner_back():
     return img
 
 
-def burner_front(fire, frame_no, lamp=None):
-    """A firebox like the Thermal Generator's, with a green rim and Biomass smouldering on the bed."""
+def burner_front(fire, frame_no, lamp=None, hot_rim=False):
+    """A firebox like the Thermal Generator's, with a green rim (red-hot when overheated) and Biomass on the bed."""
     img = plate(35)
     rect(img, 3, 4, 12, 12, COAL)
     frame(img, 2, 3, 13, 13, OUT)
-    bevel(img, 3, 4, 12, 12, MOSS[3], MOSS[1])
+    bevel(img, 3, 4, 12, 12, *((HOT[2], HOT[4]) if hot_rim else (MOSS[3], MOSS[1])))
     rnd = random.Random(200 + frame_no)
     if fire is not None:
         for x in range(4, 12):
@@ -734,6 +734,9 @@ def biomass_burner():
     save(burner_front(None, 0), BLOCK, "biomass_burner_front")
     save(strip([burner_front(FIRE, i, lamp=hexc("5FD35F")) for i in range(3)]), BLOCK, "biomass_burner_front_on")
     mcmeta(BLOCK, "biomass_burner_front_on", 4)
+    save(strip([burner_front(HOT, 10 + i, lamp=hexc("FF3A1A") if i % 2 == 0 else hexc("6A1A10"), hot_rim=True) for i in range(4)]),
+         BLOCK, "biomass_burner_front_overheated")
+    mcmeta(BLOCK, "biomass_burner_front_overheated", 3)
 
 
 def burner_window():

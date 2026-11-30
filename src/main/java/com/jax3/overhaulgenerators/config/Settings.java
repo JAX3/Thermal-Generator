@@ -162,9 +162,12 @@ public record Settings(
         public boolean pauseWhenFull, pushEnergy, smoothEfficiency, coolerPassive, overheatDamage, overheatExplosion;
         public StackingMode chargerStacking;
         public double chargerDiminishing, coolerDiminishing, exhaustDiminishing;
+        public int[] thresholdsPermille, efficienciesPermille;
 
         private Builder(Settings s) {
             this.s = s;
+            thresholdsPermille = s.thresholdsPermille;
+            efficienciesPermille = s.efficienciesPermille;
             baseEnergyPerTick = s.baseEnergyPerTick;
             energyCapacity = s.energyCapacity;
             maxOutputPerTick = s.maxOutputPerTick;
@@ -197,8 +200,8 @@ public record Settings(
 
         public Settings build() {
             return new Settings(baseEnergyPerTick, energyCapacity, maxOutputPerTick, s.burnTimePermille, pauseWhenFull, pushEnergy,
-                    maxTemperature, heatPerTickMilli, ambientCoolingMilli, dissipationAtMaxMilli, s.thresholdsPermille,
-                    s.efficienciesPermille, smoothEfficiency, restartPermille, overheatDamage, s.overheatDamagePermille,
+                    maxTemperature, heatPerTickMilli, ambientCoolingMilli, dissipationAtMaxMilli, thresholdsPermille,
+                    efficienciesPermille, smoothEfficiency, restartPermille, overheatDamage, s.overheatDamagePermille,
                     s.overheatDamageAmount, s.overheatDamageInterval, overheatExplosion, overheatExplosionDelay,
                     s.overheatExplosionPower, s.overheatExplosionBreaksBlocks, maxUpgrades, s.maxWaterCoolers, maxSuperChargers,
                     s.maxHeatExhausts, s.coolerCapacity, coolerWaterPerTick, coolerCoolingMilli, s.coolerFuelSavingPermille,

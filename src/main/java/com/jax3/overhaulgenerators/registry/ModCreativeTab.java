@@ -20,6 +20,8 @@ public final class ModCreativeTab {
                 output.accept(ModItems.SUPER_CHARGER.get());
                 output.accept(ModItems.HEAT_EXHAUST.get());
                 output.accept(ModItems.BIOMASS_BURNER.get());
+                output.accept(ModItems.BOILER.get());
+                output.accept(ModItems.STEAM_TURBINE.get());
                 output.accept(ModItems.BIOMASS.get());
                 output.accept(ModItems.BIOMASS_BLOCK.get());
             })

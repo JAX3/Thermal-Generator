@@ -16,6 +16,16 @@ public final class ThermalGeneratorClient {
     public ThermalGeneratorClient(IEventBus modBus, ModContainer container) {
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         modBus.addListener(ThermalGeneratorClient::registerScreens);
+        modBus.addListener(ThermalGeneratorClient::registerFluidModels);
+    }
+
+    /** Steam's look in tanks, JEI and windows (it's never placed in the world). */
+    private static void registerFluidModels(net.neoforged.neoforge.client.event.RegisterFluidModelsEvent event) {
+        event.register(new net.minecraft.client.renderer.block.FluidModel.Unbaked(
+                new net.minecraft.client.resources.model.sprite.Material(OverhaulGenerators.id("block/steam_still")),
+                new net.minecraft.client.resources.model.sprite.Material(OverhaulGenerators.id("block/steam_flow")),
+                null, (net.neoforged.neoforge.client.fluid.FluidTintSource) state -> 0xFFFFFFFF),
+                com.jax3.overhaulgenerators.registry.ModFluids.STEAM, com.jax3.overhaulgenerators.registry.ModFluids.STEAM_FLOWING);
     }
 
     private static void registerScreens(RegisterMenuScreensEvent event) {

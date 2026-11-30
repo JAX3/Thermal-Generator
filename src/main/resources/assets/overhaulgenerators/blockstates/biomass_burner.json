@@ -1,33 +1,63 @@
 {
   "variants": {
-    "facing=north,lit=false": {
+    "facing=north,lit=false,overheated=false": {
       "model": "overhaulgenerators:block/biomass_burner"
     },
-    "facing=north,lit=true": {
+    "facing=north,lit=false,overheated=true": {
+      "model": "overhaulgenerators:block/biomass_burner_overheated"
+    },
+    "facing=north,lit=true,overheated=false": {
       "model": "overhaulgenerators:block/biomass_burner_on"
     },
-    "facing=east,lit=false": {
+    "facing=north,lit=true,overheated=true": {
+      "model": "overhaulgenerators:block/biomass_burner_overheated"
+    },
+    "facing=east,lit=false,overheated=false": {
       "model": "overhaulgenerators:block/biomass_burner",
       "y": 90
     },
-    "facing=east,lit=true": {
+    "facing=east,lit=false,overheated=true": {
+      "model": "overhaulgenerators:block/biomass_burner_overheated",
+      "y": 90
+    },
+    "facing=east,lit=true,overheated=false": {
       "model": "overhaulgenerators:block/biomass_burner_on",
       "y": 90
     },
-    "facing=south,lit=false": {
+    "facing=east,lit=true,overheated=true": {
+      "model": "overhaulgenerators:block/biomass_burner_overheated",
+      "y": 90
+    },
+    "facing=south,lit=false,overheated=false": {
       "model": "overhaulgenerators:block/biomass_burner",
       "y": 180
     },
-    "facing=south,lit=true": {
+    "facing=south,lit=false,overheated=true": {
+      "model": "overhaulgenerators:block/biomass_burner_overheated",
+      "y": 180
+    },
+    "facing=south,lit=true,overheated=false": {
       "model": "overhaulgenerators:block/biomass_burner_on",
       "y": 180
     },
-    "facing=west,lit=false": {
+    "facing=south,lit=true,overheated=true": {
+      "model": "overhaulgenerators:block/biomass_burner_overheated",
+      "y": 180
+    },
+    "facing=west,lit=false,overheated=false": {
       "model": "overhaulgenerators:block/biomass_burner",
       "y": 270
     },
-    "facing=west,lit=true": {
+    "facing=west,lit=false,overheated=true": {
+      "model": "overhaulgenerators:block/biomass_burner_overheated",
+      "y": 270
+    },
+    "facing=west,lit=true,overheated=false": {
       "model": "overhaulgenerators:block/biomass_burner_on",
+      "y": 270
+    },
+    "facing=west,lit=true,overheated=true": {
+      "model": "overhaulgenerators:block/biomass_burner_overheated",
       "y": 270
     }
   }

@@ -39,10 +39,12 @@ public class BiomassBurnerBlock extends BaseEntityBlock {
     public static final MapCodec<BiomassBurnerBlock> CODEC = simpleCodec(BiomassBurnerBlock::new);
     public static final EnumProperty<Direction> FACING = HorizontalDirectionalBlock.FACING;
     public static final BooleanProperty LIT = BlockStateProperties.LIT;
+    /** Overheating, Critical or shut down: the front shows a hot rim and a blinking lamp. */
+    public static final BooleanProperty OVERHEATED = BooleanProperty.create("overheated");
 
     public BiomassBurnerBlock(Properties properties) {
         super(properties);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIT, false));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(LIT, false).setValue(OVERHEATED, false));
     }
 
     @Override
@@ -52,7 +54,7 @@ public class BiomassBurnerBlock extends BaseEntityBlock {
 
     @Override
     protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
-        builder.add(FACING, LIT);
+        builder.add(FACING, LIT, OVERHEATED);
     }
 
     @Override

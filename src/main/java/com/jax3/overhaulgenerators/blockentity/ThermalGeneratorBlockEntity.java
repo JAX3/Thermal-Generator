@@ -57,7 +57,7 @@ public class ThermalGeneratorBlockEntity extends BlockEntity implements WorldlyC
             DATA_COOLERS = 12, DATA_COOLERS_ATTACHED = 13, DATA_CHARGERS = 14, DATA_CHARGERS_ATTACHED = 15, DATA_EXHAUSTS = 16,
             DATA_EXHAUSTS_ATTACHED = 17, DATA_CHARGER_ENERGY = 18, DATA_CHARGER_FUEL = 19, DATA_CHARGER_HEAT = 20, DATA_COOLER_FUEL = 21,
             DATA_HEAT_GAIN = 22, DATA_COOLING = 23, DATA_RESTART_HEAT = 24, DATA_SHUTDOWN_HEAT = 25, DATA_WATERED = 26, DATA_FAN = 27,
-            DATA_FUEL_ENERGY = 28, DATA_FUEL_HEAT = 29, DATA_COUNT = 30;
+            DATA_FUEL_ENERGY = 28, DATA_FUEL_HEAT = 29, DATA_BOILERS = 30, DATA_BOILED = 31, DATA_COUNT = 32;
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(2, ItemStack.EMPTY);
     private final GeneratorEnergy energy;
@@ -77,6 +77,7 @@ public class ThermalGeneratorBlockEntity extends BlockEntity implements WorldlyC
     private int outputLastTick, efficiency = 1000, fuelRate = 1000, heatGain, cooling, watered;
     private int chargerEnergy = 1000, chargerFuel = 1000, chargerHeat = 1000, coolerFuel = 1000;
     private boolean fanRunning;
+    private int boiledMilli;
 
     // Attachment, recounted only when a neighbour changes.
     private UpgradeSet upgrades = UpgradeSet.EMPTY;
@@ -159,6 +160,10 @@ public class ThermalGeneratorBlockEntity extends BlockEntity implements WorldlyC
                 cooler.report(false, amount);
             }
         }
+        // Boilers last: they take only what is still over their boil point after all the other cooling.
+        int boiled = BoilerBlockEntity.boilAll(level, upgrades.boilers(), heatMilli - cooling, s);
+        cooling += boiled;
+        boiledMilli = boiled;
         // 9. Clamp and shutdown latch.
         heatMilli = (int) Math.max(0, Math.min((long) s.maxHeatMilli(), (long) heatMilli - cooling));
         shutdown = HeatModel.shutdown(shutdown, heatMilli, s);
@@ -248,6 +253,17 @@ public class ThermalGeneratorBlockEntity extends BlockEntity implements WorldlyC
         return true;
     }
 
+    @Override
+    public boolean isActiveBoiler(BlockPos pos) {
+        if (upgradesDirty && level != null) refreshUpgrades(TGConfig.settings());
+        return upgrades.isActiveBoiler(pos);
+    }
+
+    @Override
+    public Settings heatSettings() {
+        return TGConfig.settings();
+    }
+
     /** An upgrade or other neighbour changed: recount on the next tick. */
     @Override
     public void markUpgradesDirty() {
@@ -256,7 +272,7 @@ public class ThermalGeneratorBlockEntity extends BlockEntity implements WorldlyC
 
     private void refreshUpgrades(Settings s) {
         UpgradeSet old = upgrades;
-        upgrades = UpgradeSet.scan(level, worldPosition, s, this::accepts);
+        upgrades = UpgradeSet.scan(level, worldPosition, s, this::accepts, TGConfig.boiler().maxBoilers());
         upgradesDirty = false;
         // Exhausts that stopped counting (removed or over the limit) stop their fans; coolers stop showing cooling.
         for (BlockPos pos : old.active(UpgradeType.HEAT_EXHAUST)) {
@@ -335,6 +351,8 @@ public class ThermalGeneratorBlockEntity extends BlockEntity implements WorldlyC
             case DATA_FAN -> fanRunning ? 1 : 0;
             case DATA_FUEL_ENERGY -> fuelEnergyPermille;
             case DATA_FUEL_HEAT -> fuelHeatPermille;
+            case DATA_BOILERS -> upgrades.boilers().size();
+            case DATA_BOILED -> boiledMilli;
             default -> 0;
         };
     }

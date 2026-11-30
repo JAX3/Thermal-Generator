@@ -4,6 +4,8 @@
     "overhaulgenerators:water_cooler",
     "overhaulgenerators:super_charger",
     "overhaulgenerators:heat_exhaust",
-    "overhaulgenerators:biomass_burner"
+    "overhaulgenerators:biomass_burner",
+    "overhaulgenerators:boiler",
+    "overhaulgenerators:steam_turbine"
   ]
 }

@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "C": "minecraft:copper_ingot",
+    "B": "minecraft:bucket",
+    "I": "minecraft:iron_ingot",
+    "F": "minecraft:furnace",
+    "K": "minecraft:copper_block"
+  },
+  "pattern": [
+    "CBC",
+    "IFI",
+    "CKC"
+  ],
+  "result": {
+    "count": 1,
+    "id": "overhaulgenerators:boiler"
+  }
+}

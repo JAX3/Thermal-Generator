@@ -10,6 +10,7 @@ import com.jax3.overhaulgenerators.registry.ModBlockEntities;
 import com.jax3.overhaulgenerators.registry.ModBlocks;
 import com.jax3.overhaulgenerators.registry.ModCreativeTab;
 import com.jax3.overhaulgenerators.registry.ModDataComponents;
+import com.jax3.overhaulgenerators.registry.ModFluids;
 import com.jax3.overhaulgenerators.registry.ModItems;
 import com.jax3.overhaulgenerators.registry.ModMenus;
 import com.jax3.overhaulgenerators.registry.ModSounds;
@@ -36,6 +37,8 @@ public final class OverhaulGenerators {
         ModSounds.SOUNDS.register(modBus);
         ModDataComponents.COMPONENTS.register(modBus);
         ModCreativeTab.TABS.register(modBus);
+        ModFluids.TYPES.register(modBus);
+        ModFluids.FLUIDS.register(modBus);
         ThermalGameTests.FUNCTIONS.register(modBus);
 
         // SERVER config: one per world, synced to every client (the GUI and JEI show the server's numbers).

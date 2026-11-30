@@ -1,0 +1,28 @@
+{
+  "display": {
+    "icon": {
+      "id": "overhaulgenerators:steam_turbine"
+    },
+    "title": {
+      "translate": "advancements.overhaulgenerators.full_steam_ahead.title"
+    },
+    "description": {
+      "translate": "advancements.overhaulgenerators.full_steam_ahead.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "parent": "minecraft:story/smelt_iron",
+  "criteria": {
+    "full_speed": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "requirements": [
+    [
+      "full_speed"
+    ]
+  ]
+}

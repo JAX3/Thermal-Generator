@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "overhaulgenerators:block/biomass_burner_side",
+    "down": "overhaulgenerators:block/biomass_burner_bottom",
+    "up": "overhaulgenerators:block/biomass_burner_top",
+    "north": "overhaulgenerators:block/biomass_burner_front_overheated",
+    "south": "overhaulgenerators:block/biomass_burner_back",
+    "east": "overhaulgenerators:block/biomass_burner_side",
+    "west": "overhaulgenerators:block/biomass_burner_side"
+  }
+}

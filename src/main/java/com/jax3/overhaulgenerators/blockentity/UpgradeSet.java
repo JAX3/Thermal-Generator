@@ -20,20 +20,35 @@ import net.minecraft.world.level.block.state.BlockState;
  * up, north, south, west, east); an upgrade over its kind's limit or the total limit is attached but does nothing.
  */
 public final class UpgradeSet {
-    public static final UpgradeSet EMPTY = new UpgradeSet(new EnumMap<>(UpgradeType.class), new EnumMap<>(UpgradeType.class), Set.of());
+    public static final UpgradeSet EMPTY = new UpgradeSet(new EnumMap<>(UpgradeType.class), new EnumMap<>(UpgradeType.class), Set.of(), List.of(), 0);
 
     private final Map<UpgradeType, List<BlockPos>> active;
     private final Map<UpgradeType, Integer> attached;
     private final Set<BlockPos> activePositions;
+    private final List<BlockPos> boilers;
+    private final int boilersAttached;
 
-    private UpgradeSet(Map<UpgradeType, List<BlockPos>> active, Map<UpgradeType, Integer> attached, Set<BlockPos> activePositions) {
+    private UpgradeSet(Map<UpgradeType, List<BlockPos>> active, Map<UpgradeType, Integer> attached, Set<BlockPos> activePositions,
+                       List<BlockPos> boilers, int boilersAttached) {
         this.active = active;
         this.attached = attached;
         this.activePositions = activePositions;
+        this.boilers = boilers;
+        this.boilersAttached = boilersAttached;
     }
 
-    /** Looks at the generator's six faces, counting only the kinds it {@code accepts}. */
+    /** Looks at the generator's six faces for upgrades only (no Boilers). */
     public static UpgradeSet scan(BlockGetter level, BlockPos generator, Settings s, Predicate<UpgradeType> accepts) {
+        return scan(level, generator, s, accepts, 0);
+    }
+
+    /**
+     * Looks at the generator's six faces: upgrades of the kinds it {@code accepts}, and Boilers mounted by their back
+     * (up to {@code maxBoilers}, not counted against the upgrade limits).
+     */
+    public static UpgradeSet scan(BlockGetter level, BlockPos generator, Settings s, Predicate<UpgradeType> accepts, int maxBoilers) {
+        List<BlockPos> boilers = new ArrayList<>();
+        int boilersAttached = 0;
         Map<UpgradeType, List<BlockPos>> active = new EnumMap<>(UpgradeType.class);
         Map<UpgradeType, Integer> attached = new EnumMap<>(UpgradeType.class);
         Set<BlockPos> positions = new HashSet<>();
@@ -42,6 +57,11 @@ public final class UpgradeSet {
         for (Direction face : Direction.values()) {
             BlockPos pos = generator.relative(face);
             BlockState state = level.getBlockState(pos);
+            if (state.getBlock() instanceof com.jax3.overhaulgenerators.block.BoilerBlock && state.getValue(com.jax3.overhaulgenerators.block.BoilerBlock.FACING) == face) {
+                boilersAttached++;
+                if (boilers.size() < maxBoilers) boilers.add(pos.immutable());
+                continue;
+            }
             if (!(state.getBlock() instanceof UpgradeBlock upgrade) || state.getValue(UpgradeBlock.FACING) != face) continue;
             UpgradeType type = upgrade.type();
             if (!accepts.test(type)) continue;
@@ -53,7 +73,7 @@ public final class UpgradeSet {
                 total++;
             }
         }
-        return new UpgradeSet(active, attached, Set.copyOf(positions));
+        return new UpgradeSet(active, attached, Set.copyOf(positions), List.copyOf(boilers), boilersAttached);
     }
 
     public static int limit(UpgradeType type, Settings s) {
@@ -80,5 +100,18 @@ public final class UpgradeSet {
 
     public boolean isActive(BlockPos pos) {
         return activePositions.contains(pos);
+    }
+
+    /** The working Boilers, in face order. */
+    public List<BlockPos> boilers() {
+        return boilers;
+    }
+
+    public int boilersAttached() {
+        return boilersAttached;
+    }
+
+    public boolean isActiveBoiler(BlockPos pos) {
+        return boilers.contains(pos);
     }
 }

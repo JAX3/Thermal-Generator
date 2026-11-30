@@ -25,6 +25,12 @@ public final class ModItems {
     public static final DeferredItem<Item> BIOMASS = ITEMS.registerSimpleItem("biomass");
     public static final DeferredItem<BlockItem> BIOMASS_BLOCK = ITEMS.registerSimpleBlockItem(ModBlocks.BIOMASS_BLOCK);
 
+    public static final DeferredItem<TooltipBlockItem> BOILER =
+            ITEMS.registerItem("boiler", p -> new TooltipBlockItem(ModBlocks.BOILER.get(), p), p -> p.useBlockDescriptionPrefix());
+
+    public static final DeferredItem<TooltipBlockItem> STEAM_TURBINE =
+            ITEMS.registerItem("steam_turbine", p -> new TooltipBlockItem(ModBlocks.STEAM_TURBINE.get(), p), p -> p.useBlockDescriptionPrefix());
+
     private ModItems() {
     }
 }

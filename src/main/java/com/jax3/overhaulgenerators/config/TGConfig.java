@@ -79,8 +79,36 @@ public final class TGConfig {
     public static final ModConfigSpec.BooleanValue BURNER_PAUSE_WHEN_FULL;
     public static final ModConfigSpec.BooleanValue BURNER_PUSH_ENERGY;
     public static final ModConfigSpec.IntValue BURNER_EXHAUST_ENERGY_PERCENT;
+    public static final ModConfigSpec.DoubleValue BURNER_HEAT_PER_TICK;
+    public static final ModConfigSpec.DoubleValue BURNER_AMBIENT_COOLING;
+    public static final ModConfigSpec.DoubleValue BURNER_DISSIPATION_AT_MAX;
+    public static final ModConfigSpec.ConfigValue<List<? extends Integer>> BURNER_STATE_THRESHOLDS;
+    public static final ModConfigSpec.ConfigValue<List<? extends Integer>> BURNER_STATE_EFFICIENCIES;
+    public static final ModConfigSpec.IntValue BURNER_RESTART_TEMPERATURE_PERCENT;
+
+    // Boiler
+    public static final ModConfigSpec.IntValue BOILER_MAX_PER_GENERATOR;
+    public static final ModConfigSpec.IntValue BOILER_BOIL_POINT_PERCENT;
+    public static final ModConfigSpec.DoubleValue BOILER_MAX_HEAT_PER_TICK;
+    public static final ModConfigSpec.IntValue BOILER_STEAM_PER_HEAT;
+    public static final ModConfigSpec.IntValue BOILER_STEAM_EXPANSION;
+    public static final ModConfigSpec.IntValue BOILER_WATER_CAPACITY;
+    public static final ModConfigSpec.IntValue BOILER_STEAM_CAPACITY;
+    public static final ModConfigSpec.DoubleValue BOILER_DIMINISHING;
+    public static final ModConfigSpec.BooleanValue BOILER_SAFETY_VALVE;
+
+    // Steam Turbine
+    public static final ModConfigSpec.IntValue TURBINE_MAX_STEAM_PER_TICK;
+    public static final ModConfigSpec.IntValue TURBINE_RATED_ENERGY;
+    public static final ModConfigSpec.DoubleValue TURBINE_SPIN_UP;
+    public static final ModConfigSpec.DoubleValue TURBINE_SPIN_DOWN;
+    public static final ModConfigSpec.IntValue TURBINE_STEAM_CAPACITY;
+    public static final ModConfigSpec.IntValue TURBINE_ENERGY_CAPACITY;
+    public static final ModConfigSpec.IntValue TURBINE_MAX_OUTPUT;
+    public static final ModConfigSpec.IntValue TURBINE_CONDENSER_PERCENT;
 
     private static volatile Settings current;
+    private static volatile BoilerSettings currentBoiler;
     private static volatile BurnerSettings currentBurner;
 
     static {
@@ -197,7 +225,8 @@ public final class TGConfig {
         b.pop();
 
         b.comment("The Biomass Burner: burns Biomass (and anything in the overhaulgenerators:biomass_burner_fuels data map) into FE.",
-                "It has no heat. Water Coolers and Super Chargers use the [upgrades] numbers; Heat Exhausts use the bonus below.",
+                "It heats up more gently than the Thermal Generator (see [biomassBurner.heat]). Upgrades use the [upgrades] numbers;",
+                "Heat Exhausts also add the flue bonus below.",
                 "How long each item burns is set in the data map.").push("biomassBurner");
         BURNER_ENERGY_PER_TICK = b.comment("FE made per tick while burning.")
                 .defineInRange("energyPerTick", 40, 1, 1_000_000);
@@ -214,6 +243,63 @@ public final class TGConfig {
         BURNER_EXHAUST_ENERGY_PERCENT = b.comment("Extra FE per tick from each Heat Exhaust on the burner, in percent: it works as a flue, drawing air through",
                         "the firebox. Biomass doesn't burn any faster. Several use the Heat Exhaust's diminishingReturns; the limits are in [upgrades].")
                 .defineInRange("heatExhaustEnergyBonusPercent", 10, 0, 1_000);
+        b.comment("The Biomass Burner's heat. It works like the Thermal Generator's ([heat], same maxTemperature) but gentler,",
+                "so a Boiler can use it. Upgrades act on it as on the generator. It never burns things or explodes.").push("heat");
+        BURNER_HEAT_PER_TICK = b.comment("Heat added per tick while burning, before Super Chargers.")
+                .defineInRange("heatPerTick", 1.0, 0.0, 1_000_000.0);
+        BURNER_AMBIENT_COOLING = b.comment("Heat lost to the air every tick, burning or not.")
+                .defineInRange("ambientCooling", 0.5, 0.0, 1_000_000.0);
+        BURNER_DISSIPATION_AT_MAX = b.comment("Extra heat lost per tick in proportion to how hot it is: this much at the maximum temperature.")
+                .defineInRange("dissipationAtMax", 1.0, 0.0, 1_000_000.0);
+        BURNER_STATE_THRESHOLDS = b.comment("Where each heat state starts, in percent of maxTemperature (six rising whole numbers from 0).")
+                .defineList("stateThresholds", List.of(0, 25, 50, 75, 90, 100), () -> 0, TGConfig::isPercent);
+        BURNER_STATE_EFFICIENCIES = b.comment("The efficiency in each heat state, in percent. Gentler than the generator's: no loss until Hot.")
+                .defineList("stateEfficiencies", List.of(100, 100, 90, 75, 50, 0), () -> 0, TGConfig::isPercent);
+        BURNER_RESTART_TEMPERATURE_PERCENT = b.comment("After a shutdown it starts again once cooled to this percent of maxTemperature.")
+                .defineInRange("restartTemperaturePercent", 40, 0, 99);
+        b.pop();
+        b.pop();
+
+        b.comment("The Boiler: a block whose back is against a Thermal Generator or Biomass Burner. It takes the heat above its boil point",
+                "(after all other cooling) and boils water into steam, sent up out of its top.").push("boiler");
+        BOILER_MAX_PER_GENERATOR = b.comment("Most Boilers that work on one generator. They don't count towards [upgrades] maxUpgrades.")
+                .defineInRange("maxBoilers", 2, 0, 6);
+        BOILER_BOIL_POINT_PERCENT = b.comment("It never cools the generator below this, in percent of the generator's maximum temperature.")
+                .defineInRange("boilPointPercent", 40, 0, 100);
+        BOILER_MAX_HEAT_PER_TICK = b.comment("Most heat one Boiler takes per tick.")
+                .defineInRange("maxHeatPerTick", 0.3, 0.0, 1_000_000.0);
+        BOILER_STEAM_PER_HEAT = b.comment("mB of steam made from each 1 heat taken.")
+                .defineInRange("steamPerHeat", 20, 1, 100_000);
+        BOILER_STEAM_EXPANSION = b.comment("mB of steam made from each mB of water.")
+                .defineInRange("steamExpansion", 10, 1, 10_000);
+        BOILER_WATER_CAPACITY = b.comment("Water it holds, in mB.")
+                .defineInRange("waterCapacity", 16_000, 1_000, 1_000_000);
+        BOILER_STEAM_CAPACITY = b.comment("Steam it holds, in mB.")
+                .defineInRange("steamCapacity", 8_000, 100, 1_000_000);
+        BOILER_DIMINISHING = b.comment("Each extra Boiler on a generator takes this much as much heat as the one before (1 = no loss).")
+                .defineInRange("diminishingReturns", 0.85, 0.0, 1.0);
+        BOILER_SAFETY_VALVE = b.comment("If true, a Boiler whose steam tank is full keeps boiling and vents the steam; if false it stops taking heat.")
+                .define("safetyValve", false);
+        b.pop();
+
+        b.comment("The Steam Turbine: two blocks tall, standing on a Boiler (or fed steam by pipe). Steam sets how fast its rotor wants to",
+                "spin; how fast it actually spins sets the FE.").push("steamTurbine");
+        TURBINE_MAX_STEAM_PER_TICK = b.comment("Most steam it uses per tick, in mB. Using this much spins it to full speed.")
+                .defineInRange("maxSteamPerTick", 40, 1, 1_000_000);
+        TURBINE_RATED_ENERGY = b.comment("FE per tick at full rotor speed.")
+                .defineInRange("ratedEnergyPerTick", 100, 1, 1_000_000);
+        TURBINE_SPIN_UP = b.comment("How fast the rotor speeds up, in percent of full speed per tick.")
+                .defineInRange("spinUpPercentPerTick", 0.5, 0.01, 100.0);
+        TURBINE_SPIN_DOWN = b.comment("How fast the rotor slows down, in percent of full speed per tick.")
+                .defineInRange("spinDownPercentPerTick", 0.25, 0.01, 100.0);
+        TURBINE_STEAM_CAPACITY = b.comment("Steam it holds, in mB.")
+                .defineInRange("steamCapacity", 8_000, 100, 1_000_000);
+        TURBINE_ENERGY_CAPACITY = b.comment("FE its buffer holds.")
+                .defineInRange("energyCapacity", 40_000, 1, 1_000_000_000);
+        TURBINE_MAX_OUTPUT = b.comment("Most FE per tick it pushes into (or lets be pulled by) neighbours.")
+                .defineInRange("maxOutputPerTick", 400, 0, 1_000_000_000);
+        TURBINE_CONDENSER_PERCENT = b.comment("Share of the water in the steam it uses that its condenser sends back down into the block below (the Boiler).")
+                .defineInRange("condenserReturnPercent", 60, 0, 90);
         b.pop();
 
         SPEC = b.build();
@@ -236,6 +322,21 @@ public final class TGConfig {
         return s;
     }
 
+    /** The Boiler's and Steam Turbine's settings: the loaded config, or the defaults before any config has loaded. */
+    public static BoilerSettings boiler() {
+        BoilerSettings s = currentBoiler;
+        if (s == null) {
+            s = BoilerSettings.DEFAULTS;
+            currentBoiler = s;
+        }
+        return s;
+    }
+
+    /** Uses {@code settings} for Boilers and Turbines until the config next loads (GameTests). */
+    public static void overrideBoiler(BoilerSettings settings) {
+        currentBoiler = settings;
+    }
+
     /** The Biomass Burner's settings: the loaded config, or the defaults before any config has loaded. */
     public static BurnerSettings burner() {
         BurnerSettings s = currentBurner;
@@ -244,6 +345,26 @@ public final class TGConfig {
             currentBurner = s;
         }
         return s;
+    }
+
+    private static volatile Settings burnerHeat;
+    private static volatile Settings burnerHeatFrom;
+    private static volatile BurnerSettings burnerHeatFromBurner;
+
+    /**
+     * The settings the Biomass Burner's heat works with: the generator's settings (upgrades, maxTemperature) with the
+     * burner's own heat numbers, and no overheat damage or explosions.
+     */
+    public static Settings burnerHeat() {
+        Settings base = settings();
+        BurnerSettings b = burner();
+        Settings cached = burnerHeat;
+        if (cached != null && burnerHeatFrom == base && burnerHeatFromBurner == b) return cached;
+        Settings made = b.heatSettings(base);
+        burnerHeat = made;
+        burnerHeatFrom = base;
+        burnerHeatFromBurner = b;
+        return made;
     }
 
     /** Uses {@code settings} for the Biomass Burner until the config next loads (GameTests). */
@@ -267,6 +388,7 @@ public final class TGConfig {
     private static void refresh() {
         current = Settings.fromConfig();
         currentBurner = BurnerSettings.fromConfig();
+        currentBoiler = BoilerSettings.fromConfig();
         OverhaulGenerators.LOGGER.debug("Thermal Generator settings loaded: {}", current);
         OverhaulGenerators.LOGGER.debug("Biomass Burner settings loaded: {}", currentBurner);
     }

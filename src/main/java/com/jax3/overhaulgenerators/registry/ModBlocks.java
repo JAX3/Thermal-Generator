@@ -2,6 +2,8 @@ package com.jax3.overhaulgenerators.registry;
 
 import com.jax3.overhaulgenerators.OverhaulGenerators;
 import com.jax3.overhaulgenerators.block.BiomassBurnerBlock;
+import com.jax3.overhaulgenerators.block.BoilerBlock;
+import com.jax3.overhaulgenerators.block.SteamTurbineBlock;
 import com.jax3.overhaulgenerators.block.HeatExhaustBlock;
 import com.jax3.overhaulgenerators.block.SuperChargerBlock;
 import com.jax3.overhaulgenerators.block.ThermalGeneratorBlock;
@@ -63,6 +65,24 @@ public final class ModBlocks {
                     .strength(0.5F)
                     .requiresCorrectToolForDrops()
                     .sound(SoundType.MOSS));
+
+    /** The Boiler: a copper tank, the same machine tier. */
+    public static final DeferredBlock<BoilerBlock> BOILER = BLOCKS.registerBlock("boiler",
+            BoilerBlock::new,
+            p -> p.mapColor(MapColor.COLOR_ORANGE)
+                    .strength(3.5F, 6.0F)
+                    .requiresCorrectToolForDrops()
+                    .sound(SoundType.COPPER)
+                    .noOcclusion());
+
+    /** The Steam Turbine: two blocks tall, heavy (like an anvil's resistance), not a full cube. */
+    public static final DeferredBlock<SteamTurbineBlock> STEAM_TURBINE = BLOCKS.registerBlock("steam_turbine",
+            SteamTurbineBlock::new,
+            p -> p.mapColor(MapColor.METAL)
+                    .strength(4.0F, 8.0F)
+                    .requiresCorrectToolForDrops()
+                    .sound(SoundType.METAL)
+                    .noOcclusion());
 
     private ModBlocks() {
     }
