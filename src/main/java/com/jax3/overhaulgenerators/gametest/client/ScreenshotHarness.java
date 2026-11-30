@@ -158,7 +158,7 @@ public final class ScreenshotHarness {
         hot.energy().set(80_000);
         hot.setHeatMilli(TGConfig.settings().maxHeatMilli());
 
-        // Middle: a Biomass Burner burning, with a Water Cooler and a Super Charger, a Block of Biomass behind it.
+        // Middle: a Biomass Burner burning, with a Water Cooler, a Super Charger and a Heat Exhaust.
         BlockPos middle = origin.offset(0, 0, -4);
         level.setBlockAndUpdate(middle, ModBlocks.BIOMASS_BURNER.get().defaultBlockState().setValue(BiomassBurnerBlock.FACING, Direction.SOUTH));
         BiomassBurnerBlockEntity burner = (BiomassBurnerBlockEntity) level.getBlockEntity(middle);
@@ -167,7 +167,7 @@ public final class ScreenshotHarness {
         attach(level, middle, ModBlocks.WATER_COOLER.get(), Direction.UP);
         attach(level, middle, ModBlocks.SUPER_CHARGER.get(), Direction.EAST);
         ((WaterCoolerBlockEntity) level.getBlockEntity(middle.above())).tank().fill(5_000);
-        level.setBlockAndUpdate(middle.north(), ModBlocks.BIOMASS_BLOCK.get().defaultBlockState());
+        attach(level, middle, ModBlocks.HEAT_EXHAUST.get(), Direction.NORTH);
     }
 
     private static void attach(ServerLevel level, BlockPos generator, Block upgrade, Direction face) {

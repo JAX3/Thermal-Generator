@@ -11,9 +11,10 @@ import net.neoforged.neoforge.common.ModConfigSpec;
  * @param burnTimePermille   burn-time multiplier in thousandths
  * @param pauseWhenFull      stop burning while the buffer is full
  * @param pushEnergy         push FE into neighbours
+ * @param exhaustEnergyPermille extra FE per tick from each Heat Exhaust (before diminishing returns), in permille
  */
 public record BurnerSettings(int energyPerTick, int energyCapacity, int maxOutputPerTick, int burnTimePermille,
-                             boolean pauseWhenFull, boolean pushEnergy) {
+                             boolean pauseWhenFull, boolean pushEnergy, int exhaustEnergyPermille) {
     public static final BurnerSettings DEFAULTS = build(false);
 
     public static BurnerSettings fromConfig() {
@@ -25,7 +26,8 @@ public record BurnerSettings(int energyPerTick, int energyCapacity, int maxOutpu
                 get(TGConfig.BURNER_ENERGY_PER_TICK, loaded), get(TGConfig.BURNER_ENERGY_CAPACITY, loaded),
                 get(TGConfig.BURNER_MAX_OUTPUT_PER_TICK, loaded),
                 (int) Math.max(1, Math.min(1_000_000L, Math.round(get(TGConfig.BURNER_BURN_TIME_MULTIPLIER, loaded) * 1000.0))),
-                get(TGConfig.BURNER_PAUSE_WHEN_FULL, loaded), get(TGConfig.BURNER_PUSH_ENERGY, loaded));
+                get(TGConfig.BURNER_PAUSE_WHEN_FULL, loaded), get(TGConfig.BURNER_PUSH_ENERGY, loaded),
+                get(TGConfig.BURNER_EXHAUST_ENERGY_PERCENT, loaded) * 10);
     }
 
     private static <T> T get(ModConfigSpec.ConfigValue<T> value, boolean loaded) {
@@ -45,6 +47,6 @@ public record BurnerSettings(int energyPerTick, int energyCapacity, int maxOutpu
 
     /** A copy with the buffer and pause rule changed (GameTests). */
     public BurnerSettings withBuffer(int capacity, boolean pause) {
-        return new BurnerSettings(energyPerTick, capacity, maxOutputPerTick, burnTimePermille, pause, pushEnergy);
+        return new BurnerSettings(energyPerTick, capacity, maxOutputPerTick, burnTimePermille, pause, pushEnergy, exhaustEnergyPermille);
     }
 }

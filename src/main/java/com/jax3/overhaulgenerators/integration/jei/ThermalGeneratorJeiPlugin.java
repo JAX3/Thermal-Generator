@@ -67,7 +67,7 @@ public class ThermalGeneratorJeiPlugin implements IModPlugin {
         registration.addItemStackInfo(new ItemStack(ModItems.HEAT_EXHAUST.get()),
                 Component.translatable("jei.overhaulgenerators.info.heat_exhaust", Format.milli(s.exhaustPassiveCoolingMilli()),
                         Format.milli(s.exhaustActiveCoolingMilli()), Format.percent(s.exhaustActivePermille()),
-                        Format.grouped(s.exhaustActiveEnergy()), s.maxHeatExhausts()));
+                        Format.grouped(s.exhaustActiveEnergy()), s.maxHeatExhausts(), Format.percent(TGConfig.burner().exhaustEnergyPermille())));
     }
 
     /** Every furnace fuel and every item a fuel override names, as the server's generators burn them, most FE first. */

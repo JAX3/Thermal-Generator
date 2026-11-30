@@ -1,6 +1,6 @@
 {
   "type": "minecraft:function",
-  "function": "overhaulgenerators:heat_exhaust_does_not_attach_to_burner",
+  "function": "overhaulgenerators:heat_exhaust_draws_the_burner",
   "environment": "overhaulgenerators:default",
   "structure": "overhaulgenerators:empty",
   "max_ticks": 100,

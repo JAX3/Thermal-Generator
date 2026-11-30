@@ -23,7 +23,7 @@ import net.minecraft.world.entity.player.Inventory;
 /**
  * The Biomass Burner's window, in the Thermal Generator's style. Left: the Biomass slot under its hopper lip, and the
  * flame (what's left of the current item). Middle: the FE bar. Right: a readout of its status, FE/t, output and burn
- * time left, and below it its Water Coolers and Super Chargers (working, or working/attached). Hover anything for the numbers. Art: {@code textures/gui/biomass_burner.png}
+ * time left, and below it its Water Coolers, Super Chargers and Heat Exhausts (working, or working/attached). Hover anything for the numbers. Art: {@code textures/gui/biomass_burner.png}
  * ({@code tools/generate_textures.py}).
  */
 public class BiomassBurnerScreen extends AbstractContainerScreen<BiomassBurnerMenu> {
@@ -32,7 +32,7 @@ public class BiomassBurnerScreen extends AbstractContainerScreen<BiomassBurnerMe
     public static final int FLAME_X = 28, FLAME_Y = 45, FLAME_SIZE = 14, FLAME_U = 176, FLAME_V = 0;
     private static final int ENERGY_X = 51, ENERGY_Y = 18, ENERGY_W = 14, ENERGY_H = 60, ENERGY_U = 176, ENERGY_V = 16;
     private static final int TEXT_X = 77, ICON_Y = 67, ICON_U = 176, ICON_V = 90, ICON_SIZE = 8, ICON_STEP = 30;
-    private static final UpgradeType[] UPGRADES = {UpgradeType.WATER_COOLER, UpgradeType.SUPER_CHARGER};
+    private static final UpgradeType[] UPGRADES = {UpgradeType.WATER_COOLER, UpgradeType.SUPER_CHARGER, UpgradeType.HEAT_EXHAUST};
     private static final int TEXT = 0xFFE8E2D6, TEXT_DIM = 0xFFA89F90, PANEL_TEXT = 0xFFD8F0D0, PANEL_DIM = 0xFF7F9C78,
             ENERGY_TEXT = 0xFFFF5A4A, BURN_TEXT = 0xFFFFB347;
 
@@ -78,11 +78,19 @@ public class BiomassBurnerScreen extends AbstractContainerScreen<BiomassBurnerMe
     }
 
     private int activeCount(UpgradeType type) {
-        return menu.value(type == UpgradeType.WATER_COOLER ? BiomassBurnerBlockEntity.DATA_COOLERS : BiomassBurnerBlockEntity.DATA_CHARGERS);
+        return menu.value(switch (type) {
+            case WATER_COOLER -> BiomassBurnerBlockEntity.DATA_COOLERS;
+            case SUPER_CHARGER -> BiomassBurnerBlockEntity.DATA_CHARGERS;
+            case HEAT_EXHAUST -> BiomassBurnerBlockEntity.DATA_EXHAUSTS;
+        });
     }
 
     private int attachedCount(UpgradeType type) {
-        return menu.value(type == UpgradeType.WATER_COOLER ? BiomassBurnerBlockEntity.DATA_COOLERS_ATTACHED : BiomassBurnerBlockEntity.DATA_CHARGERS_ATTACHED);
+        return menu.value(switch (type) {
+            case WATER_COOLER -> BiomassBurnerBlockEntity.DATA_COOLERS_ATTACHED;
+            case SUPER_CHARGER -> BiomassBurnerBlockEntity.DATA_CHARGERS_ATTACHED;
+            case HEAT_EXHAUST -> BiomassBurnerBlockEntity.DATA_EXHAUSTS_ATTACHED;
+        });
     }
 
     /** Ticks left of the current item at the current fuel rate. */
@@ -137,7 +145,8 @@ public class BiomassBurnerScreen extends AbstractContainerScreen<BiomassBurnerMe
             lines.add(Component.translatable("gui.overhaulgenerators.energy", Format.grouped(menu.energy()), Format.grouped(menu.capacity())).withColor(ENERGY_TEXT));
             lines.add(Component.translatable("gui.overhaulgenerators.energy.making", Format.milli(menu.value(BiomassBurnerBlockEntity.DATA_MADE))));
             lines.add(Component.translatable("gui.overhaulgenerators.biomass_burner.formula", Format.grouped(TGConfig.burner().energyPerTick()),
-                    Format.factor(menu.value(BiomassBurnerBlockEntity.DATA_CHARGER_ENERGY))).withStyle(ChatFormatting.GRAY));
+                    Format.factor(menu.value(BiomassBurnerBlockEntity.DATA_CHARGER_ENERGY)),
+                    Format.factor(menu.value(BiomassBurnerBlockEntity.DATA_EXHAUST_ENERGY))).withStyle(ChatFormatting.GRAY));
             lines.add(Component.translatable("gui.overhaulgenerators.energy.output", Format.grouped(menu.value(BiomassBurnerBlockEntity.DATA_OUTPUT)),
                     Format.grouped(menu.value(BiomassBurnerBlockEntity.DATA_MAX_OUTPUT))).withStyle(ChatFormatting.GRAY));
         } else if (isHovering(TEXT_X, 19, 88, 10, mouseX, mouseY)) {
@@ -161,15 +170,20 @@ public class BiomassBurnerScreen extends AbstractContainerScreen<BiomassBurnerMe
         if (attached > active) {
             lines.add(Component.translatable("gui.overhaulgenerators.upgrade.over_limit", s.maxUpgrades()).withStyle(ChatFormatting.GOLD));
         }
-        if (type == UpgradeType.SUPER_CHARGER) {
-            lines.add(Component.translatable("gui.overhaulgenerators.biomass_burner.charger_effect",
+        switch (type) {
+            case SUPER_CHARGER -> lines.add(Component.translatable("gui.overhaulgenerators.biomass_burner.charger_effect",
                     Format.factor(menu.value(BiomassBurnerBlockEntity.DATA_CHARGER_ENERGY)),
                     Format.factor(menu.value(BiomassBurnerBlockEntity.DATA_CHARGER_FUEL))).withColor(ENERGY_TEXT));
-        } else {
-            lines.add(Component.translatable("gui.overhaulgenerators.biomass_burner.cooler_effect", menu.value(BiomassBurnerBlockEntity.DATA_WATERED),
+            case WATER_COOLER -> lines.add(Component.translatable("gui.overhaulgenerators.biomass_burner.cooler_effect", menu.value(BiomassBurnerBlockEntity.DATA_WATERED),
                     active, Format.factor(menu.value(BiomassBurnerBlockEntity.DATA_COOLER_FUEL))).withColor(0xFF5DA9FF));
+            case HEAT_EXHAUST -> lines.add(Component.translatable(menu.status() == RunStatus.RUNNING && active > 0
+                    ? "gui.overhaulgenerators.biomass_burner.exhaust_on" : "gui.overhaulgenerators.biomass_burner.exhaust_off",
+                    Format.factor(menu.value(BiomassBurnerBlockEntity.DATA_EXHAUST_ENERGY))).withColor(BURN_TEXT));
         }
-        lines.add(Component.translatable("gui.overhaulgenerators.biomass_burner." + (type == UpgradeType.SUPER_CHARGER ? "charger" : "cooler") + ".desc")
-                .withStyle(ChatFormatting.DARK_GRAY));
+        lines.add(Component.translatable("gui.overhaulgenerators.biomass_burner." + switch (type) {
+            case SUPER_CHARGER -> "charger";
+            case WATER_COOLER -> "cooler";
+            case HEAT_EXHAUST -> "exhaust";
+        } + ".desc").withStyle(ChatFormatting.DARK_GRAY));
     }
 }

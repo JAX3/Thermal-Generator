@@ -5,7 +5,7 @@ A NeoForge mod for **Minecraft 26.1.2** (NeoForge 26.1.2.127, Java 25) with two 
 - the **Thermal Generator** burns furnace fuel and heats up as it runs. The hotter it gets, the less FE each tick of
   fuel gives, until it shuts itself down to cool. Three half-slab upgrades attach to its faces to change that balance.
 - the **Biomass Burner**, brought over from the Biomass Burner mod (1.21.1), ported to 26.1 and redrawn to match,
-  burns Biomass made by smoking wheat seeds. Water Coolers and Super Chargers work on it too.
+  burns Biomass made by smoking wheat seeds. The three upgrades work on it too.
 
 This mod was called Thermal Generator before 1.1.0. Its mod id is now `overhaulgenerators` (it was `thermalgenerator`),
 so a world made with 1.0.0 loses that version's blocks.
@@ -21,7 +21,7 @@ so a world made with 1.0.0 loses that version's blocks.
 | **Super Charger** (half-slab) | +75% FE per tick, but fuel burns 50% faster and the generator makes 60% more heat. |
 | **Heat Exhaust** (half-slab) | Vents 0.2 heat/t all the time. Above 50% heat its fan vents 0.4 more, using 20 FE/t from the buffer. |
 
-| **Biomass Burner** | Burns Biomass into FE (40 FE/t by default). It has a 50,000 FE buffer and pushes up to 500 FE/t into neighbours. No heat; takes Water Coolers and Super Chargers. |
+| **Biomass Burner** | Burns Biomass into FE (40 FE/t by default). It has a 50,000 FE buffer and pushes up to 500 FE/t into neighbours. No heat; all three upgrades work on it in their own way. |
 | **Block of Biomass** | Nine Biomass. It burns nine times as long in the Biomass Burner. |
 
 All the numbers above are defaults; every one is in the config.
@@ -60,7 +60,7 @@ are **off by default**.
 ### Upgrades
 
 Place an upgrade against any face of a generator. It sits flat against that face as a half-slab, and right-clicking it
-tells you whether it's attached and working. Water Coolers and Super Chargers also work on the Biomass Burner (see
+tells you whether it's attached and working. All three also work on the Biomass Burner, in their own way there (see
 below).
 
 The generator checks only its six faces, so there's no area scan. It recounts as soon as an upgrade is placed, broken
@@ -113,11 +113,13 @@ This is also written in the Javadoc of `logic/HeatModel.java`.
   { "values": { "minecraft:dried_kelp": { "burn_time": 100 } } }
   ```
 - **Biomass:** smoke wheat seeds in a Smoker. Nine make a Block of Biomass, and a block crafts back into nine.
-- **Upgrades:** Water Coolers and Super Chargers attach to its faces just as they do to the Thermal Generator, with
-  the same limits, bonuses, diminishing returns and stacking from the `upgrades` config:
+- **Upgrades:** all three attach to its faces just as they do to the Thermal Generator, with the same limits,
+  diminishing returns and stacking from the `upgrades` config. It has no heat, so:
   - **Super Charger:** +75% FE per tick, but Biomass burns 50% faster.
   - **Water Cooler:** while it has water, Biomass lasts 10% longer. It uses 1 mB/t of water while the burner burns.
-  - **Heat Exhaust:** doesn't attach. The burner has no heat to vent, and right-clicking the exhaust says so.
+  - **Heat Exhaust:** works as a flue. Its fan draws air through the firebox while the burner burns, for +10% FE per
+    tick (`biomassBurner.heatExhaustEnergyBonusPercent`), at no extra Biomass and no FE cost. Several use the Heat
+    Exhaust's diminishing returns.
 
   FE is worked out in milli-FE with the fraction carried over, and burn time in milli-ticks, as in the Thermal Generator.
 - **Full buffer:** it pauses while full and doesn't use Biomass (configurable).
@@ -248,8 +250,7 @@ set up by ModDevGradle.
 - Water Cooler pipes;
 - the Biomass Burner's exact FE, the Block of Biomass's burn time, Biomass-only input, pausing when full, its own
   ticker and lit front, save and load, and the Biomass recipes;
-- Super Chargers and Water Coolers on the Biomass Burner, Heat Exhausts not attaching to it, and removing an upgrade
-  from it.
+- Super Chargers, Water Coolers and Heat Exhausts on the Biomass Burner, and removing an upgrade from it.
 
 ```bash
 ./gradlew runClient -Pharness

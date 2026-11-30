@@ -16,8 +16,10 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 
 /**
- * Heat Exhaust upgrade: vents heat all the time, and its fan ({@link #ACTIVE}, set by the generator) vents more while
- * the generator runs hot, paid for in FE. Puffs heat haze while attached to a running generator, smoke while the fan runs.
+ * Heat Exhaust upgrade. On a Thermal Generator it vents heat all the time, and its fan ({@link #ACTIVE}, set by the
+ * generator) vents more while the generator runs hot, paid for in FE. On a Biomass Burner it is a flue: its fan draws
+ * air through the firebox while the burner burns, for more FE. Puffs smoke while its machine runs, more while the fan
+ * runs.
  */
 public class HeatExhaustBlock extends UpgradeBlock {
     public static final MapCodec<HeatExhaustBlock> CODEC = simpleCodec(HeatExhaustBlock::new);
@@ -44,9 +46,11 @@ public class HeatExhaustBlock extends UpgradeBlock {
         if (!TGConfig.settings().exhaustParticles()) return;
         BlockPos mount = mountPos(pos, state);
         BlockState generator = level.getBlockState(mount);
-        if (!(generator.getBlock() instanceof ThermalGeneratorBlock)) return;
+        boolean running;
+        if (generator.getBlock() instanceof ThermalGeneratorBlock) running = generator.getValue(ThermalGeneratorBlock.STATUS) != GeneratorStatus.OFF;
+        else if (generator.getBlock() instanceof BiomassBurnerBlock) running = generator.getValue(BiomassBurnerBlock.LIT);
+        else return;
         boolean fan = state.getValue(ACTIVE);
-        boolean running = generator.getValue(ThermalGeneratorBlock.STATUS) != GeneratorStatus.OFF;
         if (!fan && !running) return;
         Direction out = state.getValue(FACING);
         // The vent face is the slab's outer face, half a block out from the generator.

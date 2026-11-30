@@ -780,6 +780,7 @@ def burner_window():
             px(img, 176 + x, 16 + y, c)
     img.alpha_composite(icon_cooler(), (176, 90))
     img.alpha_composite(icon_charger(), (184, 90))
+    img.alpha_composite(icon_exhaust(), (192, 90))
     save(img, GUI, "biomass_burner")
 
 

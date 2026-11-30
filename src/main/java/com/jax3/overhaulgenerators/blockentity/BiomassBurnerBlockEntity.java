@@ -2,6 +2,7 @@ package com.jax3.overhaulgenerators.blockentity;
 
 import com.jax3.overhaulgenerators.biomass.BiomassFuel;
 import com.jax3.overhaulgenerators.block.BiomassBurnerBlock;
+import com.jax3.overhaulgenerators.block.HeatExhaustBlock;
 import com.jax3.overhaulgenerators.block.UpgradeType;
 import com.jax3.overhaulgenerators.config.BurnerSettings;
 import com.jax3.overhaulgenerators.config.Settings;
@@ -39,10 +40,10 @@ import org.jspecify.annotations.Nullable;
  * The Biomass Burner. Its one slot takes Biomass (anything in the {@link BiomassFuel} data map). Each tick it burns,
  * it makes the configured FE; it pauses while its buffer is full, and pushes FE into neighbours that take it.
  *
- * <p>Water Coolers and Super Chargers attach to its faces as they do to the Thermal Generator, with the same config
- * (limits, bonuses, diminishing returns and stacking): Super Chargers multiply its FE/t and how fast it burns; each
- * Water Cooler with water makes Biomass last longer, using water while it burns. It has no heat, so Heat Exhausts
- * don't attach and the coolers' cooling does nothing here. FE is worked out in milli-FE with the fraction carried, and
+ * <p>All three upgrades attach to its faces as they do to the Thermal Generator, with the same limits and diminishing
+ * returns. It has no heat, so: Super Chargers multiply its FE/t and how fast it burns; each Water Cooler with water
+ * makes Biomass last longer, using water while it burns; each Heat Exhaust is a flue, its fan drawing air through the
+ * firebox while it burns for extra FE (the {@code biomassBurner} config's bonus), at no extra Biomass. FE is worked out in milli-FE with the fraction carried, and
  * burn time in milli-ticks, as in the Thermal Generator.
  */
 public class BiomassBurnerBlockEntity extends BlockEntity implements WorldlyContainer, MenuProvider, UpgradeHost {
@@ -53,7 +54,8 @@ public class BiomassBurnerBlockEntity extends BlockEntity implements WorldlyCont
     public static final int DATA_ENERGY = 0, DATA_CAPACITY = 1, DATA_MADE = 2, DATA_OUTPUT = 3, DATA_BURN_LEFT = 4,
             DATA_BURN_TOTAL = 5, DATA_STATUS = 6, DATA_MAX_OUTPUT = 7, DATA_FUEL_RATE = 8, DATA_CHARGER_ENERGY = 9,
             DATA_CHARGER_FUEL = 10, DATA_COOLER_FUEL = 11, DATA_COOLERS = 12, DATA_COOLERS_ATTACHED = 13, DATA_CHARGERS = 14,
-            DATA_CHARGERS_ATTACHED = 15, DATA_WATERED = 16, DATA_COUNT = 17;
+            DATA_CHARGERS_ATTACHED = 15, DATA_WATERED = 16, DATA_EXHAUSTS = 17, DATA_EXHAUSTS_ATTACHED = 18,
+            DATA_EXHAUST_ENERGY = 19, DATA_COUNT = 20;
 
     private final NonNullList<ItemStack> items = NonNullList.withSize(1, ItemStack.EMPTY);
     private final GeneratorEnergy energy;
@@ -68,7 +70,8 @@ public class BiomassBurnerBlockEntity extends BlockEntity implements WorldlyCont
     private RunStatus status = RunStatus.NO_FUEL;
     private long madeMilli;
     private int outputLastTick;
-    private int fuelRate = 1000, chargerEnergy = 1000, chargerFuel = 1000, coolerFuel = 1000, watered;
+    private int fuelRate = 1000, chargerEnergy = 1000, chargerFuel = 1000, coolerFuel = 1000, exhaustEnergy = 1000, watered;
+    private boolean fansRunning;
     private int lastComparator = -1;
 
     // Attachment, recounted only when a neighbour changes.
@@ -98,6 +101,7 @@ public class BiomassBurnerBlockEntity extends BlockEntity implements WorldlyCont
         chargerEnergy = UpgradeEffects.chargerEnergy(chargers, us);
         chargerFuel = UpgradeEffects.chargerFuel(chargers, us);
         coolerFuel = UpgradeEffects.coolerFuel(watered, us);
+        exhaustEnergy = exhaustFactor(upgrades.activeCount(UpgradeType.HEAT_EXHAUST), s, us);
         fuelRate = HeatModel.fuelRate(chargerFuel, coolerFuel);
 
         if (s.pauseWhenFull() && energy.isFull()) {
@@ -108,7 +112,7 @@ public class BiomassBurnerBlockEntity extends BlockEntity implements WorldlyCont
         madeMilli = 0;
         boolean running = status == RunStatus.RUNNING;
         if (running) {
-            madeMilli = (long) s.energyPerTick() * chargerEnergy;
+            madeMilli = (long) s.energyPerTick() * chargerEnergy * exhaustEnergy / 1000L;
             long[] split = HeatModel.carry(carryMilli, madeMilli);
             int whole = (int) Math.min(Integer.MAX_VALUE, split[0]);
             carryMilli = split[1];
@@ -121,6 +125,11 @@ public class BiomassBurnerBlockEntity extends BlockEntity implements WorldlyCont
             boolean using = running && cooler.tank().getAmount() >= us.coolerWaterPerTick();
             if (using) cooler.tank().drain(us.coolerWaterPerTick());
             cooler.report(using, 0);
+        }
+        // Heat Exhaust fans spin while it burns.
+        if (running != fansRunning) {
+            fansRunning = running;
+            setExhaustFans(running);
         }
         outputLastTick = s.pushEnergy() ? push.push(serverLevel, worldPosition, energy, s.maxOutputPerTick(), upgrades::isActive) : 0;
 
@@ -158,7 +167,23 @@ public class BiomassBurnerBlockEntity extends BlockEntity implements WorldlyCont
 
     @Override
     public boolean accepts(UpgradeType type) {
-        return type != UpgradeType.HEAT_EXHAUST;
+        return true;
+    }
+
+    /** The FE factor of {@code count} Heat Exhausts, in permille: {@code 1 + bonus × (w₀ + w₁ + …)}. */
+    public static int exhaustFactor(int count, BurnerSettings s, Settings us) {
+        return (int) Math.min(Integer.MAX_VALUE, 1000L + UpgradeEffects.sum(count, s.exhaustEnergyPermille(), us.exhaustDiminishing()));
+    }
+
+    private void setExhaustFans(boolean on) {
+        for (BlockPos pos : upgrades.active(UpgradeType.HEAT_EXHAUST)) setExhaustFan(pos, on);
+    }
+
+    private void setExhaustFan(BlockPos pos, boolean on) {
+        BlockState state = level.getBlockState(pos);
+        if (state.getBlock() instanceof HeatExhaustBlock && state.getValue(HeatExhaustBlock.ACTIVE) != on) {
+            level.setBlock(pos, state.setValue(HeatExhaustBlock.ACTIVE, on), Block.UPDATE_CLIENTS);
+        }
     }
 
     @Override
@@ -183,6 +208,12 @@ public class BiomassBurnerBlockEntity extends BlockEntity implements WorldlyCont
         for (BlockPos pos : old.active(UpgradeType.WATER_COOLER)) {
             if (!upgrades.isActive(pos) && level.getBlockEntity(pos) instanceof WaterCoolerBlockEntity cooler) cooler.report(false, 0);
         }
+        // Exhausts that stopped counting stop their fans; the rest are set again on the next tick.
+        for (BlockPos pos : old.active(UpgradeType.HEAT_EXHAUST)) {
+            if (!upgrades.isActive(pos)) setExhaustFan(pos, false);
+        }
+        fansRunning = false;
+        setExhaustFans(false);
     }
 
     private List<WaterCoolerBlockEntity> coolers() {
@@ -216,6 +247,9 @@ public class BiomassBurnerBlockEntity extends BlockEntity implements WorldlyCont
             case DATA_CHARGERS -> upgrades.activeCount(UpgradeType.SUPER_CHARGER);
             case DATA_CHARGERS_ATTACHED -> upgrades.attachedCount(UpgradeType.SUPER_CHARGER);
             case DATA_WATERED -> watered;
+            case DATA_EXHAUSTS -> upgrades.activeCount(UpgradeType.HEAT_EXHAUST);
+            case DATA_EXHAUSTS_ATTACHED -> upgrades.attachedCount(UpgradeType.HEAT_EXHAUST);
+            case DATA_EXHAUST_ENERGY -> exhaustEnergy;
             default -> 0;
         };
     }

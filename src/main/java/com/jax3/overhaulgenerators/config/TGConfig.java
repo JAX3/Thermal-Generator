@@ -78,6 +78,7 @@ public final class TGConfig {
     public static final ModConfigSpec.DoubleValue BURNER_BURN_TIME_MULTIPLIER;
     public static final ModConfigSpec.BooleanValue BURNER_PAUSE_WHEN_FULL;
     public static final ModConfigSpec.BooleanValue BURNER_PUSH_ENERGY;
+    public static final ModConfigSpec.IntValue BURNER_EXHAUST_ENERGY_PERCENT;
 
     private static volatile Settings current;
     private static volatile BurnerSettings currentBurner;
@@ -196,7 +197,8 @@ public final class TGConfig {
         b.pop();
 
         b.comment("The Biomass Burner: burns Biomass (and anything in the overhaulgenerators:biomass_burner_fuels data map) into FE.",
-                "It has no heat or upgrades. How long each item burns is set in the data map.").push("biomassBurner");
+                "It has no heat. Water Coolers and Super Chargers use the [upgrades] numbers; Heat Exhausts use the bonus below.",
+                "How long each item burns is set in the data map.").push("biomassBurner");
         BURNER_ENERGY_PER_TICK = b.comment("FE made per tick while burning.")
                 .defineInRange("energyPerTick", 40, 1, 1_000_000);
         BURNER_ENERGY_CAPACITY = b.comment("FE the burner's buffer holds.")
@@ -209,6 +211,9 @@ public final class TGConfig {
                 .define("pauseWhenFull", true);
         BURNER_PUSH_ENERGY = b.comment("Push FE into neighbouring blocks that accept it. If false, cables must pull it out.")
                 .define("pushEnergy", true);
+        BURNER_EXHAUST_ENERGY_PERCENT = b.comment("Extra FE per tick from each Heat Exhaust on the burner, in percent: it works as a flue, drawing air through",
+                        "the firebox. Biomass doesn't burn any faster. Several use the Heat Exhaust's diminishingReturns; the limits are in [upgrades].")
+                .defineInRange("heatExhaustEnergyBonusPercent", 10, 0, 1_000);
         b.pop();
 
         SPEC = b.build();

@@ -3,6 +3,7 @@ package com.jax3.overhaulgenerators.gametest;
 import com.jax3.overhaulgenerators.OverhaulGenerators;
 import com.jax3.overhaulgenerators.biomass.BiomassFuel;
 import com.jax3.overhaulgenerators.block.BiomassBurnerBlock;
+import com.jax3.overhaulgenerators.block.HeatExhaustBlock;
 import com.jax3.overhaulgenerators.block.UpgradeBlock;
 import com.jax3.overhaulgenerators.block.UpgradeType;
 import com.jax3.overhaulgenerators.blockentity.WaterCoolerBlockEntity;
@@ -191,14 +192,26 @@ final class BiomassTests {
         helper.succeed();
     }
 
-    /** A Heat Exhaust doesn't attach to the burner (it has no heat), and the burner still pushes FE past it. */
-    static void heatExhaustDoesNotAttachToBurner(GameTestHelper helper) {
+    /** A Heat Exhaust on the burner is a flue: more FE per tick, no faster burning, and its fan spins while it burns. */
+    static void heatExhaustDrawsTheBurner(GameTestHelper helper) {
+        BurnerSettings s = TGConfig.burner();
+        Settings us = TGConfig.settings();
         BiomassBurnerBlockEntity burner = burner(helper);
         BlockPos exhaust = attach(helper, ModBlocks.HEAT_EXHAUST.get(), Direction.UP);
         tick(burner, 1);
-        helper.assertValueEqual(burner.upgrades().attachedCount(UpgradeType.HEAT_EXHAUST), 0, "exhausts attached");
-        helper.assertTrue(UpgradeBlock.generator(helper.getLevel(), helper.absolutePos(exhaust), helper.getBlockState(exhaust)) == null,
-                "the exhaust shouldn't see a machine");
+        helper.assertValueEqual(burner.upgrades().activeCount(UpgradeType.HEAT_EXHAUST), 1, "exhausts");
+        helper.assertTrue(!helper.getBlockState(exhaust).getValue(HeatExhaustBlock.ACTIVE), "fan should be idle while not burning");
+        burner.setItem(BiomassBurnerBlockEntity.SLOT_FUEL, new ItemStack(ModItems.BIOMASS.get()));
+        tick(burner, 1);
+        int factor = BiomassBurnerBlockEntity.exhaustFactor(1, s, us);
+        helper.assertValueEqual(factor, 1000 + s.exhaustEnergyPermille(), "one exhaust's FE factor");
+        helper.assertValueEqual(burner.madeMilli(), (long) s.energyPerTick() * factor, "milli-FE this tick");
+        helper.assertValueEqual(burner.fuelRate(), 1000, "fuel rate (no faster burning)");
+        helper.assertTrue(helper.getBlockState(exhaust).getValue(HeatExhaustBlock.ACTIVE), "fan should spin while burning");
+        // A second one counts with the exhaust's diminishing returns.
+        attach(helper, ModBlocks.HEAT_EXHAUST.get(), Direction.WEST);
+        tick(burner, 1);
+        helper.assertValueEqual(burner.madeMilli(), (long) s.energyPerTick() * BiomassBurnerBlockEntity.exhaustFactor(2, s, us), "milli-FE with two");
         helper.succeed();
     }
 

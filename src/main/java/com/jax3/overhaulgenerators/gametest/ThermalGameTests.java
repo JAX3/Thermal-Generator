@@ -43,7 +43,7 @@ public final class ThermalGameTests {
         FUNCTIONS.register("biomass_recipes_load", () -> BiomassTests::recipesLoad);
         FUNCTIONS.register("super_charger_boosts_burner", () -> BiomassTests::superChargerBoostsBurner);
         FUNCTIONS.register("water_cooler_saves_biomass", () -> BiomassTests::waterCoolerSavesBiomass);
-        FUNCTIONS.register("heat_exhaust_does_not_attach_to_burner", () -> BiomassTests::heatExhaustDoesNotAttachToBurner);
+        FUNCTIONS.register("heat_exhaust_draws_the_burner", () -> BiomassTests::heatExhaustDrawsTheBurner);
         FUNCTIONS.register("removing_upgrade_from_burner_updates_at_once", () -> BiomassTests::removingUpgradeFromBurnerUpdatesAtOnce);
     }
 
