@@ -142,8 +142,8 @@ water back = steamUsed ÷ steamExpansion × condenserReturn          (milli-mB, 
 ```
 
 - **Default `condenserReturn`:** 60%. One Boiler on a Thermal Generator makes 6 mB/t of steam from 0.6 mB/t of water.
-  With 0.36 mB/t returned, it only needs **0.24 mB/t of fresh water**, and a full 16,000 mB tank lasts about 18
-  hours of play instead of about 7.
+  With 0.36 mB/t returned, it only needs **0.24 mB/t of fresh water**, and a full 16,000 mB tank lasts about 55
+  minutes of running instead of about 22.
 - **Water only goes down,** and only into a handler that takes water: a Boiler, or another mod's tank or pipe.
 - **If it can't go anywhere,** because the Boiler is full or nothing is below, it drips away. It shows as falling
   water particles under the turbine, and there's no other penalty.
