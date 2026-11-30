@@ -16,9 +16,9 @@ import net.minecraft.world.inventory.SimpleContainerData;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
-/** The Biomass Burner's window: the biomass slot and its state, laid out on the original Biomass Burner GUI art. */
+/** The Biomass Burner's window: the Biomass slot and its state, laid out like the Thermal Generator's window. */
 public class BiomassBurnerMenu extends AbstractContainerMenu {
-    public static final int FUEL_X = 80, FUEL_Y = 38, INVENTORY_Y = 86;
+    public static final int FUEL_X = 26, FUEL_Y = 22, INVENTORY_Y = 98;
 
     private final ContainerData data;
     private final ContainerLevelAccess access;

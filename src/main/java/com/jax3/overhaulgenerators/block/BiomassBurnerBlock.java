@@ -31,8 +31,8 @@ import net.minecraft.world.phys.BlockHitResult;
 import org.jspecify.annotations.Nullable;
 
 /**
- * The Biomass Burner (from the Biomass Burner mod): burns Biomass into FE. Its front, with the two burn chambers,
- * faces the player who placed it, and glows while it burns. A comparator reads how full its FE buffer is.
+ * The Biomass Burner (from the Biomass Burner mod): burns Biomass into FE. Its firebox front faces the player who
+ * placed it, and burns while it runs. A comparator reads how full its FE buffer is.
  */
 public class BiomassBurnerBlock extends BaseEntityBlock {
     public static final MapCodec<BiomassBurnerBlock> CODEC = simpleCodec(BiomassBurnerBlock::new);
@@ -111,7 +111,7 @@ public class BiomassBurnerBlock extends BaseEntityBlock {
         double side = random.nextDouble() * 0.5 - 0.25;
         double fx = x + front.getStepX() * 0.52 + (front.getAxis() == Direction.Axis.Z ? side : 0);
         double fz = z + front.getStepZ() * 0.52 + (front.getAxis() == Direction.Axis.X ? side : 0);
-        double fy = y + (random.nextBoolean() ? 0.3 : 0.7) + random.nextDouble() * 0.1;
+        double fy = y + 0.2 + random.nextDouble() * 0.25;
         level.addParticle(ParticleTypes.SMOKE, fx, fy, fz, 0, 0, 0);
         if (random.nextInt(3) == 0) level.addParticle(ParticleTypes.FLAME, fx, fy, fz, 0, 0, 0);
         if (random.nextInt(4) == 0) level.addParticle(ParticleTypes.SMOKE, x, y + 1.05, z, 0, 0.03, 0);

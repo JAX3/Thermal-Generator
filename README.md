@@ -4,8 +4,8 @@ A NeoForge mod for **Minecraft 26.1.2** (NeoForge 26.1.2.127, Java 25) with two 
 
 - the **Thermal Generator** burns furnace fuel and heats up as it runs. The hotter it gets, the less FE each tick of
   fuel gives, until it shuts itself down to cool. Three half-slab upgrades attach to its faces to change that balance.
-- the **Biomass Burner**, brought over from the Biomass Burner mod (1.21.1) and ported to 26.1, burns Biomass made by
-  smoking wheat seeds.
+- the **Biomass Burner**, brought over from the Biomass Burner mod (1.21.1), ported to 26.1 and redrawn to match,
+  burns Biomass made by smoking wheat seeds.
 
 This mod was called Thermal Generator before 1.1.0. Its mod id is now `overhaulgenerators` (it was `thermalgenerator`),
 so a world made with 1.0.0 loses that version's blocks.
@@ -115,8 +115,9 @@ This is also written in the Javadoc of `logic/HeatModel.java`.
 - **Full buffer:** it pauses while full and doesn't use Biomass (configurable).
 - **Automation:** hoppers and pipes can insert Biomass on any side (nothing else goes in, and nothing comes out).
   Cables can pull FE from any side, it pushes FE to neighbours, and a comparator reads how full the buffer is.
-- **Looks:** the Biomass Burner mod's own block textures and window. The front's two burn chambers glow while it
-  burns, with smoke and flames.
+- **Looks:** built like the Thermal Generator (the same steel casing and window), with green fittings: a firebox
+  with Biomass on its bed at the front, a feed hopper on top and the FE terminal at the back. The firebox burns while
+  it runs, with smoke and flames.
 
 ![Biomass Burner window](docs/biomass_burner_window.png)
 
@@ -251,12 +252,11 @@ The GameTests and the harness are left out of the released jar.
 
 ## Textures
 
-The Thermal Generator's textures are original pixel art drawn by `tools/generate_textures.py`. It needs Pillow; run
-`python3 tools/generate_textures.py` to redraw them.
+The Thermal Generator, upgrade and Biomass Burner textures and their windows are original pixel art drawn by
+`tools/generate_textures.py`. It needs Pillow; run `python3 tools/generate_textures.py` to redraw them.
 
-The Biomass Burner, Biomass and Block of Biomass textures and the Biomass Burner window are the Biomass Burner mod's
-own art. `tools/biomass_textures.py` makes the lit front from the normal one, and samples the original 572×574 Block
-of Biomass art down to 16×16 (Minecraft can't use the original size).
+Biomass and the Block of Biomass are the Biomass Burner mod's own art. `tools/biomass_textures.py` samples the
+original 572×574 Block of Biomass art down to 16×16 (Minecraft can't use the original size).
 
 ## License
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draws every texture of the Thermal Generator mod: blocks, windows and the mod icon.
+"""Draws the mod's textures: the Thermal Generator, its upgrades and the Biomass Burner, the windows and the mod icon.
 
 Run from the project root:  python3 tools/generate_textures.py
 Needs Pillow. Output goes to src/main/resources. The drawing is deterministic (fixed random seeds), so running it
@@ -619,6 +619,166 @@ def mod_icon():
     save(img, ROOT, "icon")
 
 
+# --- Biomass Burner (same steel body as the Thermal Generator, mossy green fittings) ---------------------------------
+
+MOSS = [hexc("2C4214"), hexc("44661E"), hexc("62902C"), hexc("86B840"), hexc("B4DC6E")]
+BIO = [hexc("3A3A12"), hexc("5A5A1A"), hexc("7C7A24"), hexc("A09A34")]
+
+
+def burner_side():
+    img = plate(31)
+    # Green feed pipe across the middle, with clamps.
+    for x in range(1, 15):
+        px(img, x, 9, MOSS[4] if x % 4 else MOSS[3])
+        px(img, x, 10, MOSS[2])
+        px(img, x, 11, MOSS[1])
+    for x in (4, 11):
+        rect(img, x, 8, x + 1, 12, IRON_D)
+        px(img, x, 8, STEEL_L)
+    # Vent slits near the top.
+    for x in range(4, 12, 2):
+        rect(img, x, 4, x, 6, OUT)
+        px(img, x + 1, 4, STEEL_D)
+    for (x, y) in ((2, 2), (12, 2), (2, 12), (12, 12)):
+        rivet(img, x, y)
+    return img
+
+
+def burner_top():
+    """A square feed hopper, Biomass inside."""
+    img = plate(32)
+    frame(img, 2, 2, 13, 13, OUT)
+    bevel(img, 3, 3, 12, 12, STEEL_H, STEEL_D)
+    rect(img, 4, 4, 11, 11, IRON)
+    bevel(img, 4, 4, 11, 11, IRON_D, STEEL)
+    frame(img, 5, 5, 10, 10, OUT)
+    rnd = random.Random(33)
+    for y in range(6, 10):
+        for x in range(6, 10):
+            px(img, x, y, BIO[rnd.randint(0, 3)])
+    px(img, 7, 7, MOSS[3])
+    px(img, 8, 8, MOSS[2])
+    # Green corner brackets.
+    for (x, y) in ((1, 1), (13, 1), (1, 13), (13, 13)):
+        px(img, x, y, MOSS[3])
+        px(img, x + 1, y, MOSS[2])
+        px(img, x, y + 1, MOSS[2])
+        px(img, x + 1, y + 1, MOSS[1])
+    return img
+
+
+def burner_back():
+    """The FE terminal: a socket with a bolt, between two green cable clamps."""
+    img = plate(34)
+    rect(img, 4, 4, 11, 11, DARK)
+    frame(img, 3, 3, 12, 12, OUT)
+    bevel(img, 4, 4, 11, 11, COP_L, COP_D)
+    bolt = [(8, 5), (9, 5), (7, 6), (8, 6), (6, 7), (7, 7), (8, 7), (9, 7), (8, 8), (7, 9), (8, 9), (6, 10), (7, 10)]
+    for (x, y) in bolt:
+        px(img, x, y, RED[3])
+    px(img, 8, 5, RED[4])
+    for y in (2, 13):
+        rect(img, 5, y, 10, y, MOSS[2])
+        px(img, 5, y, MOSS[3])
+        px(img, 10, y, MOSS[1])
+    for (x, y) in ((1, 1), (13, 1), (1, 13), (13, 13)):
+        rivet(img, x, y)
+    return img
+
+
+def burner_front(fire, frame_no, lamp=None):
+    """A firebox like the Thermal Generator's, with a green rim and Biomass smouldering on the bed."""
+    img = plate(35)
+    rect(img, 3, 4, 12, 12, COAL)
+    frame(img, 2, 3, 13, 13, OUT)
+    bevel(img, 3, 4, 12, 12, MOSS[3], MOSS[1])
+    rnd = random.Random(200 + frame_no)
+    if fire is not None:
+        for x in range(4, 12):
+            height = 2 + rnd.randint(0, 3) + (2 if 6 <= x <= 9 else 0)
+            for k in range(height):
+                y = 10 - k
+                if y < 5:
+                    break
+                level = min(4, int(k / height * 4.5))
+                px(img, x, y, fire[level] if k < height - 1 else fire[3])
+    # The Biomass bed: olive clumps, glowing at the edges while lit.
+    bed = random.Random(9)
+    for x in range(4, 12):
+        c = BIO[bed.randint(1, 3)]
+        px(img, x, 11, mix(c, fire[2], 0.45) if fire is not None and rnd.random() < 0.5 else c)
+        if bed.random() < 0.5:
+            px(img, x, 10, BIO[bed.randint(0, 2)] if fire is None else mix(BIO[2], fire[1], 0.3))
+    # Grate bars.
+    for x in (5, 8, 11):
+        for y in range(5, 12):
+            if img.getpixel((x, y)) == COAL or fire is not None:
+                px(img, x, y, IRON if fire is None else mix(IRON, fire[3], 0.35))
+    # Feed chute over the door, and the status lamp.
+    rect(img, 5, 1, 10, 2, IRON_D)
+    rect(img, 6, 1, 9, 1, MOSS[2])
+    px(img, 6, 1, MOSS[3])
+    lamp = lamp or hexc("1F3A1F")
+    px(img, 13, 14, lamp)
+    px(img, 12, 14, mix(lamp, OUT, 0.4))
+    rivet(img, 1, 1)
+    rivet(img, 13, 1)
+    return img
+
+
+def biomass_burner():
+    save(burner_side(), BLOCK, "biomass_burner_side")
+    save(generator_bottom(), BLOCK, "biomass_burner_bottom")
+    save(burner_top(), BLOCK, "biomass_burner_top")
+    save(burner_back(), BLOCK, "biomass_burner_back")
+    save(burner_front(None, 0), BLOCK, "biomass_burner_front")
+    save(strip([burner_front(FIRE, i, lamp=hexc("5FD35F")) for i in range(3)]), BLOCK, "biomass_burner_front_on")
+    mcmeta(BLOCK, "biomass_burner_front_on", 4)
+
+
+def burner_window():
+    """The Biomass Burner's window: the Thermal Generator's layout, one slot, and a readout screen."""
+    w, h = 176, 180
+    img = window(w, h, 71)
+    # Biomass slot, a green hopper lip above it, the empty flame below.
+    slot(img, 25, 21)
+    rect(img, 24, 18, 43, 19, MOSS[1])
+    rect(img, 24, 18, 43, 18, MOSS[3])
+    px(img, 24, 19, MOSS[2])
+    px(img, 43, 19, MOSS[0])
+    empty = flame(14, [hexc("3A2E26")] * 2 + [hexc("2E241E")] * 3, 3)
+    img.alpha_composite(empty, (28, 45))
+    # FE bar.
+    frame(img, 50, 17, 65, 78, OUT)
+    rect(img, 51, 18, 64, 77, hexc("1A0E0E"))
+    for y in range(21, 78, 4):
+        for x in range(51, 65):
+            px(img, x, y, hexc("241414"))
+    bevel(img, 49, 16, 66, 79, BG_D, BG_L)
+    # Readout screen.
+    screen_panel(img, 73, 17, 95, 62)
+    # Player inventory.
+    for r in range(3):
+        for c in range(9):
+            slot(img, 7 + c * 18, 97 + r * 18)
+    for c in range(9):
+        slot(img, 7 + c * 18, 155)
+    # Sprites: flame frames and the FE fill, as in the generator's window.
+    for i in range(3):
+        img.alpha_composite(flame(14, FIRE, 40 + i), (176 + i * 14, 0))
+    for y in range(60):
+        for x in range(14):
+            c = RED[2] if 3 <= x <= 10 else RED[1]
+            if x in (1, 2):
+                c = RED[3]
+            if x in (0, 13):
+                c = RED[0]
+            if (y + 3) % 4 == 0:
+                c = mix(c, OUT, 0.45)
+            px(img, 176 + x, 16 + y, c)
+    save(img, GUI, "biomass_burner")
+
+
 def main():
     save(generator_side(), BLOCK, "thermal_generator_side")
     save(generator_bottom(), BLOCK, "thermal_generator_bottom")
@@ -642,7 +802,9 @@ def main():
     mcmeta(BLOCK, "heat_exhaust_top_active", 2)
     save(exhaust_side(), BLOCK, "heat_exhaust_side")
 
+    biomass_burner()
     generator_window()
+    burner_window()
     cooler_window()
     mod_icon()
 

@@ -169,5 +169,8 @@
   "jei.overhaulgenerators.biomass_fuel.burn": "Burns %s at %s FE/t",
   "jei.overhaulgenerators.biomass_fuel.energy": "%s FE in all",
   "jei.overhaulgenerators.info.biomass_burner": "The Biomass Burner burns Biomass into FE. It has no heat and takes no upgrades. It pauses while its buffer is full, pushes FE into neighbours, and a comparator reads how full it is. Hoppers can feed it Biomass from any side.",
-  "jei.overhaulgenerators.info.biomass": "Smoke wheat seeds in a Smoker to make Biomass. Nine make a Block of Biomass, which burns nine times as long."
+  "jei.overhaulgenerators.info.biomass": "Smoke wheat seeds in a Smoker to make Biomass. Nine make a Block of Biomass, which burns nine times as long.",
+  "gui.overhaulgenerators.biomass_burner.out": "Out: %s FE/t",
+  "gui.overhaulgenerators.biomass_burner.left": "Burning: %s",
+  "gui.overhaulgenerators.biomass_burner.stored": "Stored: %s"
 }
