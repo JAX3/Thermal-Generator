@@ -74,6 +74,8 @@ public final class ScreenshotHarness {
         if (mc.player == null || server == null || mc.level == null) return;
         tick++;
         mc.getToastManager().clear();
+        mc.gui.getChat().clearMessages(false); // no player names or chat in the screenshots
+        if (mc.screen != null) parkMouse(mc);
         switch (tick) {
             case 40 -> server.execute(() -> buildScene(server));
             case 140 -> {
@@ -110,7 +112,34 @@ public final class ScreenshotHarness {
             }
             case 440 -> shot(mc, "og_jei_biomass_fuels");
             case 450 -> {
-                OverhaulGenerators.LOGGER.warn("Overhaul Generators harness finished; settings {} / {}", TGConfig.settings(), TGConfig.burner());
+                mc.setScreen(null);
+                server.execute(() -> command(server, "tp @p " + (origin.getX() + 0.5) + " " + origin.getY() + " " + (origin.getZ() - 8.5) + " 180 12"));
+            }
+            case 470 -> {
+                mc.options.hideGui = true;
+                shot(mc, "og_steam_scene");
+            }
+            case 480 -> {
+                mc.options.hideGui = false;
+                server.execute(() -> open(server, origin.offset(-2, 0, -13)));
+            }
+            case 510 -> shot(mc, "og_boiler_window");
+            case 520 -> server.execute(() -> open(server, origin.offset(-2, 1, -13)));
+            case 550 -> shot(mc, "og_steam_turbine_window");
+            case 560 -> server.execute(() -> open(server, origin.offset(3, 0, -13)));
+            case 590 -> shot(mc, "og_biomass_burner_heat_window");
+            case 600 -> {
+                mc.setScreen(null);
+                HarnessJeiPlugin.showTurbine();
+            }
+            case 640 -> shot(mc, "og_jei_turbine");
+            case 650 -> {
+                mc.setScreen(null);
+                HarnessJeiPlugin.showInfo(ModItems.BOILER.get());
+            }
+            case 690 -> shot(mc, "og_jei_boiler");
+            case 700 -> {
+                OverhaulGenerators.LOGGER.warn("Overhaul Generators harness finished; settings {} / {} / {}", TGConfig.settings(), TGConfig.burner(), TGConfig.boiler());
                 mc.stop();
             }
             default -> {
@@ -168,6 +197,35 @@ public final class ScreenshotHarness {
         attach(level, middle, ModBlocks.SUPER_CHARGER.get(), Direction.EAST);
         ((WaterCoolerBlockEntity) level.getBlockEntity(middle.above())).tank().fill(5_000);
         attach(level, middle, ModBlocks.HEAT_EXHAUST.get(), Direction.NORTH);
+
+        // Behind: two steam stacks. A Thermal Generator with a Boiler beside it and a Turbine on that, running hot,
+        // and a Biomass Burner with a Boiler and Turbine on its other side.
+        BlockPos steamGen = origin.offset(-3, 0, -13);
+        level.setBlockAndUpdate(steamGen, ModBlocks.THERMAL_GENERATOR.get().defaultBlockState().setValue(
+                com.jax3.overhaulgenerators.block.ThermalGeneratorBlock.FACING, Direction.SOUTH));
+        ThermalGeneratorBlockEntity hotGen = (ThermalGeneratorBlockEntity) level.getBlockEntity(steamGen);
+        hotGen.setItem(ThermalGeneratorBlockEntity.SLOT_FUEL, new ItemStack(Items.COAL, 64));
+        hotGen.setHeatMilli(TGConfig.settings().maxHeatMilli() / 100 * 62);
+        stack(level, steamGen.east(), Direction.EAST, 640_000);
+        BlockPos steamBurner = origin.offset(3, 0, -13);
+        level.setBlockAndUpdate(steamBurner, ModBlocks.BIOMASS_BURNER.get().defaultBlockState().setValue(BiomassBurnerBlock.FACING, Direction.SOUTH));
+        BiomassBurnerBlockEntity hotBurner = (BiomassBurnerBlockEntity) level.getBlockEntity(steamBurner);
+        hotBurner.setItem(BiomassBurnerBlockEntity.SLOT_FUEL, new ItemStack(ModItems.BIOMASS_BLOCK.get(), 32));
+        hotBurner.setHeatMilli(TGConfig.burnerHeat().maxHeatMilli() / 100 * 48);
+        stack(level, steamBurner.west(), Direction.WEST, 220_000);
+    }
+
+    /** A Boiler at {@code pos} with its back to the generator, and a Turbine on it spinning at {@code speedPpm}. */
+    private static void stack(ServerLevel level, BlockPos pos, Direction away, int speedPpm) {
+        level.setBlockAndUpdate(pos, ModBlocks.BOILER.get().defaultBlockState().setValue(com.jax3.overhaulgenerators.block.BoilerBlock.FACING, away));
+        ((com.jax3.overhaulgenerators.blockentity.BoilerBlockEntity) level.getBlockEntity(pos)).water().setAmount(12_000);
+        var turbineState = ModBlocks.STEAM_TURBINE.get().defaultBlockState().setValue(com.jax3.overhaulgenerators.block.SteamTurbineBlock.FACING, Direction.SOUTH);
+        level.setBlockAndUpdate(pos.above(), turbineState);
+        level.setBlockAndUpdate(pos.above(2), turbineState.setValue(com.jax3.overhaulgenerators.block.SteamTurbineBlock.HALF,
+                net.minecraft.world.level.block.state.properties.DoubleBlockHalf.UPPER));
+        var turbine = (com.jax3.overhaulgenerators.blockentity.SteamTurbineBlockEntity) level.getBlockEntity(pos.above());
+        turbine.setSpeedPpm(speedPpm);
+        turbine.steam().fill(net.neoforged.neoforge.transfer.fluid.FluidResource.of(com.jax3.overhaulgenerators.registry.ModFluids.STEAM.get()), 4_000);
     }
 
     private static void attach(ServerLevel level, BlockPos generator, Block upgrade, Direction face) {
@@ -180,7 +238,21 @@ public final class ScreenshotHarness {
         if (player.level().getBlockEntity(pos) instanceof net.minecraft.world.MenuProvider provider) player.openMenu(provider, pos);
     }
 
+    /** Puts the (virtual) mouse in the window's corner so no tooltip covers the screen being shot. Dev only. */
+    private static void parkMouse(Minecraft mc) {
+        try {
+            for (String name : new String[]{"xpos", "ypos"}) {
+                java.lang.reflect.Field field = net.minecraft.client.MouseHandler.class.getDeclaredField(name);
+                field.setAccessible(true);
+                field.setDouble(mc.mouseHandler, 1.0);
+            }
+        } catch (ReflectiveOperationException e) {
+            OverhaulGenerators.LOGGER.warn("Harness could not park the mouse: {}", e.toString());
+        }
+    }
+
     private static void shot(Minecraft mc, String name) {
+
         Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), 1,
                 msg -> OverhaulGenerators.LOGGER.warn("Harness screenshot {}: {}", name, msg.getString()));
     }

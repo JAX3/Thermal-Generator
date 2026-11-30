@@ -40,9 +40,17 @@ public class HarnessJeiPlugin implements IModPlugin {
     }
 
     static void showInfo() {
+        showInfo(ModItems.SUPER_CHARGER.get());
+    }
+
+    static void showInfo(net.minecraft.world.item.Item item) {
         if (runtime == null) return;
         IFocus<ItemStack> focus = runtime.getJeiHelpers().getFocusFactory()
-                .createFocus(RecipeIngredientRole.OUTPUT, VanillaTypes.ITEM_STACK, new ItemStack(ModItems.SUPER_CHARGER.get()));
+                .createFocus(RecipeIngredientRole.OUTPUT, VanillaTypes.ITEM_STACK, new ItemStack(item));
         runtime.getRecipesGui().show(focus);
+    }
+
+    static void showTurbine() {
+        if (runtime != null) runtime.getRecipesGui().showTypes(List.of(com.jax3.overhaulgenerators.integration.jei.TurbineCategory.TYPE));
     }
 }

@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "overhaulgenerators:block/boiler_side_0",
+    "north": "overhaulgenerators:block/boiler_front_3",
+    "south": "overhaulgenerators:block/boiler_back",
+    "east": "overhaulgenerators:block/boiler_side_1",
+    "west": "overhaulgenerators:block/boiler_side_1",
+    "up": "overhaulgenerators:block/boiler_top",
+    "down": "overhaulgenerators:block/boiler_bottom"
+  }
+}

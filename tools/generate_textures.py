@@ -569,6 +569,7 @@ def generator_window():
     img.alpha_composite(icon_cooler(), (176, 90))
     img.alpha_composite(icon_charger(), (184, 90))
     img.alpha_composite(icon_exhaust(), (192, 90))
+    img.alpha_composite(icon_boiler(), (200, 90))
     save(img, GUI, "thermal_generator")
 
 
@@ -739,8 +740,350 @@ def biomass_burner():
     mcmeta(BLOCK, "biomass_burner_front_overheated", 3)
 
 
+# --- Steam, Boiler and Steam Turbine -----------------------------------------------------------------------------
+
+STEAM_C = [hexc("C8CCD2", 150), hexc("DDE1E6", 175), hexc("EEF1F4", 200), hexc("FFFFFF", 220)]
+
+
+def steam_frames(seed, n=8):
+    """Soft drifting steam: light grey blobs over a pale haze, shifting up two pixels a frame."""
+    rnd = random.Random(seed)
+    base = new(16, 16)
+    for y in range(16):
+        for x in range(16):
+            base.putpixel((x, y), STEAM_C[0])
+    for _ in range(10):
+        cx, cy, r = rnd.uniform(0, 16), rnd.uniform(0, 16), rnd.uniform(1.5, 3.5)
+        for y in range(16):
+            for x in range(16):
+                for dx in (-16, 0, 16):
+                    for dy in (-16, 0, 16):
+                        d = math.hypot(x - cx + dx, y - cy + dy)
+                        if d < r:
+                            level = 3 if d < r * 0.4 else 2 if d < r * 0.7 else 1
+                            if STEAM_C.index(base.getpixel((x, y))) < level:
+                                base.putpixel((x, y), STEAM_C[level])
+    frames = []
+    for f in range(n):
+        img = new(16, 16)
+        for y in range(16):
+            for x in range(16):
+                img.putpixel((x, y), base.getpixel((x, (y + f * 2) % 16)))
+        frames.append(img)
+    return frames
+
+
+def copper_plate(seed):
+    """The Boiler's copper body: a copper plate with a steel band top and bottom and rivets on the bands."""
+    img = plate(seed, base=COP, light=COP_L, shadow=COP_D, highlight=COP_H)
+    for y in (3, 12):
+        for x in range(1, 15):
+            px(img, x, y, STEEL_L if y == 3 else STEEL)
+        px(img, 1, y, STEEL_H)
+        for x in (3, 7, 12):
+            px(img, x, y, STEEL_H)
+    return img
+
+
+def boiler_side(level):
+    """Copper body with a round pressure gauge; the needle shows the steam (level 0-3)."""
+    img = copper_plate(41)
+    cx, cy = 7.5, 7.5
+    for y in range(16):
+        for x in range(16):
+            d = math.hypot(x - cx, y - cy)
+            if 3.2 < d <= 4.2:
+                px(img, x, y, STEEL_H if x < cx and y < cy else STEEL_D)
+            elif d <= 3.2:
+                px(img, x, y, hexc("EDE6D6"))
+    for (x, y) in ((9, 5), (10, 6), (10, 7)):
+        px(img, x, y, RED[2])
+    angle = math.radians(-130 + level * (260 / 3))  # 0 = pointing up
+    for t in (0.0, 0.8, 1.6, 2.4):
+        px(img, int(round(cx + math.sin(angle) * t)), int(round(cy - math.cos(angle) * t)), hexc("201812"))
+    px(img, 7, 7, hexc("7A6A52"))
+    px(img, 8, 8, hexc("7A6A52"))
+    return img
+
+
+def boiler_front(level, boiling, frame_no=0):
+    """Copper body with a tall sight glass showing the water (level 0-4), bubbling while it boils."""
+    img = copper_plate(42)
+    rect(img, 5, 2, 10, 13, STEEL_D)
+    frame(img, 5, 2, 10, 13, OUT)
+    bevel(img, 6, 3, 9, 12, STEEL_H, IRON_D)
+    rect(img, 7, 4, 8, 11, hexc("1A2430"))
+    top = 12 - round(level * 8 / 4)
+    for y in range(top, 12):
+        for x in (7, 8):
+            px(img, x, y, WATER[2] if x == 7 else WATER[1])
+    if level > 0:
+        px(img, 7, top, WATER[4])
+        px(img, 8, top, WATER[3])
+    if boiling and level > 0:
+        rnd = random.Random(300 + frame_no)
+        for _ in range(3):
+            y = rnd.randint(top, 11)
+            px(img, rnd.choice((7, 8)), y, hexc("E8F4FF"))
+    px(img, 7, 4, hexc("4A5A70"))
+    return img
+
+
+def boiler_top():
+    img = plate(43)
+    cx, cy = 7.5, 7.5
+    for y in range(16):
+        for x in range(16):
+            d = math.hypot(x - cx, y - cy)
+            if 3.0 < d <= 4.6:
+                px(img, x, y, COP_H if x < cx and y < cy else COP if d < 4 else COP_D)
+            elif d <= 3.0:
+                px(img, x, y, DARK if d > 1.6 else hexc("3A3A40"))
+    for (x, y) in ((2, 2), (12, 2), (2, 12), (12, 12)):
+        rivet(img, x, y)
+    return img
+
+
+def boiler_back():
+    """The heat-exchanger plate that sits against the generator: copper fins between steel rails."""
+    img = plate(44, base=IRON, light=STEEL, shadow=IRON_D, highlight=STEEL_L)
+    for x in range(3, 13, 2):
+        for y in range(3, 13):
+            px(img, x, y, COP_L if y == 3 else COP if y < 12 else COP_D)
+    for (x, y) in ((1, 1), (13, 1), (1, 13), (13, 13)):
+        rivet(img, x, y)
+    return img
+
+
+def turbine_casing():
+    img = plate(51)
+    for y in (4, 11):
+        for x in range(1, 15):
+            px(img, x, y, STEEL_H if y == 4 else STEEL_D)
+        for x in (3, 8, 12):
+            px(img, x, y, STEEL_H)
+    return img
+
+
+def turbine_grille():
+    """The front window: a steel frame and bars, transparent between them (the rotor shows through)."""
+    img = new(16, 16)
+    frame(img, 0, 0, 15, 15, OUT)
+    bevel(img, 1, 1, 14, 14, STEEL_L, STEEL_D)
+    for x in (5, 10):
+        for y in range(2, 14):
+            px(img, x, y, STEEL if y % 4 else STEEL_L)
+    return img
+
+
+def turbine_fins():
+    img = plate(52, base=IRON, light=STEEL, shadow=IRON_D, highlight=STEEL_L)
+    for x in range(2, 14, 2):
+        for y in range(2, 14):
+            px(img, x, y, STEEL_L if y == 2 else STEEL)
+            px(img, x + 1, y, OUT if y > 2 else IRON_D)
+    return img
+
+
+def turbine_terminal():
+    img = plate(53)
+    rect(img, 4, 4, 11, 11, DARK)
+    frame(img, 3, 3, 12, 12, OUT)
+    bevel(img, 4, 4, 11, 11, COP_L, COP_D)
+    for (x, y) in [(8, 5), (9, 5), (7, 6), (8, 6), (6, 7), (7, 7), (8, 7), (9, 7), (8, 8), (7, 9), (8, 9), (6, 10), (7, 10)]:
+        px(img, x, y, RED[3])
+    for (x, y) in ((1, 1), (13, 1), (1, 13), (13, 13)):
+        rivet(img, x, y)
+    return img
+
+
+def turbine_base():
+    img = plate(54, base=STEEL_D, light=STEEL, shadow=IRON_D)
+    for (x, y) in ((2, 2), (12, 2), (2, 12), (12, 12)):
+        rivet(img, x, y)
+    return img
+
+
+def turbine_inlet():
+    """The bottom: the steam inlet's copper collar."""
+    img = turbine_base()
+    cx, cy = 7.5, 7.5
+    for y in range(16):
+        for x in range(16):
+            d = math.hypot(x - cx, y - cy)
+            if 2.6 < d <= 4.2:
+                px(img, x, y, COP_L if x < cx else COP)
+            elif d <= 2.6:
+                px(img, x, y, DARK)
+    return img
+
+
+def turbine_stack():
+    img = new(16, 16, IRON)
+    speckle(img, 0, 0, 15, 15, IRON, 55, amount=0.2)
+    for y in (1, 8, 14):
+        for x in range(16):
+            px(img, x, y, STEEL_L)
+            px(img, x, y + 1, IRON_D)
+    return img
+
+
+def turbine_stack_top():
+    img = new(16, 16, IRON)
+    frame(img, 0, 0, 15, 15, STEEL_L)
+    rect(img, 2, 2, 13, 13, DARK)
+    return img
+
+
+def turbine_inside():
+    img = new(16, 16, hexc("1E2026"))
+    speckle(img, 0, 0, 15, 15, hexc("1E2026"), 56, amount=0.15)
+    return img
+
+
+def rotor_blade():
+    img = new(16, 16, STEEL_L)
+    speckle(img, 0, 0, 15, 15, STEEL_L, 57, amount=0.25, light=STEEL_H)
+    for y in range(16):
+        px(img, 0, y, STEEL_H)
+        px(img, 15, y, STEEL_D)
+    return img
+
+
+def rotor_hub():
+    img = new(16, 16, COP)
+    speckle(img, 0, 0, 15, 15, COP, 58, amount=0.3, light=COP_L, dark=COP_D)
+    cx, cy = 7.5, 7.5
+    for y in range(16):
+        for x in range(16):
+            if math.hypot(x - cx, y - cy) < 2.5:
+                px(img, x, y, STEEL_H)
+    return img
+
+
+def icon_boiler():
+    img = new(8, 8)
+    rect(img, 1, 2, 6, 7, COP)
+    rect(img, 1, 2, 1, 7, COP_L)
+    rect(img, 6, 2, 6, 7, COP_D)
+    rect(img, 3, 3, 4, 6, WATER[2])
+    for (x, y) in ((2, 0), (4, 1), (5, 0)):
+        px(img, x, y, hexc("EEF1F4"))
+    return img
+
+
+def steam_and_boiler():
+    save(strip(steam_frames(61)), BLOCK, "steam_still")
+    mcmeta(BLOCK, "steam_still", 3, interpolate=True)
+    save(strip(steam_frames(62)), BLOCK, "steam_flow")
+    mcmeta(BLOCK, "steam_flow", 2, interpolate=True)
+    for level in range(4):
+        save(boiler_side(level), BLOCK, "boiler_side_%d" % level)
+    for level in range(5):
+        save(boiler_front(level, False), BLOCK, "boiler_front_%d" % level)
+        if level > 0:
+            save(strip([boiler_front(level, True, f) for f in range(4)]), BLOCK, "boiler_front_%d_boiling" % level)
+            mcmeta(BLOCK, "boiler_front_%d_boiling" % level, 3)
+    save(boiler_top(), BLOCK, "boiler_top")
+    save(generator_bottom(), BLOCK, "boiler_bottom")
+    save(boiler_back(), BLOCK, "boiler_back")
+    save(turbine_casing(), BLOCK, "steam_turbine_casing")
+    save(turbine_grille(), BLOCK, "steam_turbine_grille")
+    save(turbine_fins(), BLOCK, "steam_turbine_fins")
+    save(turbine_terminal(), BLOCK, "steam_turbine_terminal")
+    save(turbine_base(), BLOCK, "steam_turbine_base")
+    save(turbine_inlet(), BLOCK, "steam_turbine_inlet")
+    save(turbine_stack(), BLOCK, "steam_turbine_stack")
+    save(turbine_stack_top(), BLOCK, "steam_turbine_stack_top")
+    save(turbine_inside(), BLOCK, "steam_turbine_inside")
+    save(rotor_blade(), BLOCK, "steam_turbine_blade")
+    save(rotor_hub(), BLOCK, "steam_turbine_hub")
+
+
+def gauge(img, x0, y0, w, h, bg, notch):
+    frame(img, x0, y0, x0 + w + 1, y0 + h + 1, OUT)
+    rect(img, x0 + 1, y0 + 1, x0 + w, y0 + h, bg)
+    for y in range(y0 + 4, y0 + h + 1, 4):
+        for x in range(x0 + 1, x0 + w + 1):
+            px(img, x, y, notch)
+    bevel(img, x0 - 1, y0 - 1, x0 + w + 2, y0 + h + 2, BG_D, BG_L)
+
+
+def fill_sprite(img, u, v, w, h, pal):
+    """A vertical bar fill: a bright left edge, dark sides, a notch every 4 pixels."""
+    for y in range(h):
+        for x in range(w):
+            c = pal[2] if 3 <= x <= w - 4 else pal[1]
+            if x in (1, 2):
+                c = pal[3]
+            if x in (0, w - 1):
+                c = pal[0]
+            if (y + 3) % 4 == 0:
+                c = mix(c, OUT, 0.35)
+            px(img, u + x, v + y, c)
+
+
+STEAM_FILL = [hexc("8E95A2"), hexc("C8CCD2"), hexc("E6E9ED"), hexc("FFFFFF")]
+
+
+def boiler_window():
+    w, h = 176, 180
+    img = window(w, h, 81)
+    slot(img, 25, 19)
+    slot(img, 25, 57)
+    # Arrow between the slots: the bucket empties down.
+    for y in range(40, 51):
+        px(img, 33, y, BG_L)
+        px(img, 34, y, BG_L)
+    for i in range(4):
+        rect(img, 30 + i, 47 + i, 37 - i, 47 + i, BG_L)
+    gauge(img, 50, 17, 14, 60, hexc("0C1420"), hexc("162438"))  # water
+    gauge(img, 70, 17, 10, 60, hexc("1A1C22"), hexc("262A32"))  # steam
+    screen_panel(img, 88, 17, 80, 62)
+    for x in range(89, 167):
+        px(img, x, 64, SCREEN_EDGE)
+    for r in range(3):
+        for c in range(9):
+            slot(img, 7 + c * 18, 97 + r * 18)
+    for c in range(9):
+        slot(img, 7 + c * 18, 155)
+    fill_sprite(img, 176, 16, 14, 60, WATER)
+    fill_sprite(img, 192, 16, 10, 60, STEAM_FILL)
+    save(img, GUI, "boiler")
+
+
+def turbine_window():
+    w, h = 216, 100
+    img = window(w, h, 91)
+    gauge(img, 10, 17, 10, 70, hexc("1A1C22"), hexc("262A32"))  # steam
+    # The rotor-speed dial: a steel bezel round a cream face with 11 ticks, red past 90%.
+    cx, cy, r = 62.5, 52.5, 30
+    for y in range(int(cy - r - 3), int(cy + r + 4)):
+        for x in range(int(cx - r - 3), int(cx + r + 4)):
+            d = math.hypot(x - cx, y - cy)
+            if r < d <= r + 2.2:
+                px(img, x, y, STEEL_H if (x < cx and y < cy) else STEEL_D)
+            elif r + 2.2 < d <= r + 3.2:
+                px(img, x, y, OUT)
+            elif d <= r:
+                px(img, x, y, hexc("EDE6D6"))
+    for i in range(11):
+        a = math.radians(-135 + i * 27)
+        for t in range(r - 5 if i % 5 == 0 else r - 3, r):
+            px(img, int(round(cx + math.sin(a) * t)), int(round(cy - math.cos(a) * t)), RED[2] if i >= 9 else hexc("3A3228"))
+    for i in range(30):
+        a = math.radians(-135 + 243 + i * 0.9)
+        px(img, int(round(cx + math.sin(a) * (r - 2))), int(round(cy - math.cos(a) * (r - 2))), RED[2])
+    rect(img, int(cx) - 1, int(cy) - 1, int(cx) + 1, int(cy) + 1, hexc("3A3228"))
+    gauge(img, 102, 17, 14, 70, hexc("1A0E0E"), hexc("241414"))  # FE
+    screen_panel(img, 126, 17, 82, 72)
+    fill_sprite(img, 0, 110, 10, 70, STEAM_FILL)
+    fill_sprite(img, 16, 110, 14, 70, RED)
+    save(img, GUI, "steam_turbine")
+
+
 def burner_window():
-    """The Biomass Burner's window: the Thermal Generator's layout, one slot, and a readout screen."""
+    """The Biomass Burner's window: the Thermal Generator's layout (slot, flame, FE bar, temperature gauge, readout)."""
     w, h = 176, 180
     img = window(w, h, 71)
     # Biomass slot, a green hopper lip above it, the empty flame below.
@@ -758,17 +1101,22 @@ def burner_window():
         for x in range(51, 65):
             px(img, x, y, hexc("241414"))
     bevel(img, 49, 16, 66, 79, BG_D, BG_L)
+    # Temperature gauge.
+    frame(img, 70, 17, 81, 78, OUT)
+    rect(img, 71, 18, 80, 77, DARK)
+    bevel(img, 69, 16, 82, 79, BG_D, BG_L)
     # Readout screen, with a divider over the upgrade row.
-    screen_panel(img, 73, 17, 95, 62)
-    for x in range(74, 167):
-        px(img, x, 63, SCREEN_EDGE)
+    screen_panel(img, 88, 17, 80, 62)
+    img.alpha_composite(warning_icon(False), (157, 19))
+    for x in range(89, 167):
+        px(img, x, 66, SCREEN_EDGE)
     # Player inventory.
     for r in range(3):
         for c in range(9):
             slot(img, 7 + c * 18, 97 + r * 18)
     for c in range(9):
         slot(img, 7 + c * 18, 155)
-    # Sprites: flame frames and the FE fill, as in the generator's window.
+    # Sprites: flame frames, the FE fill and the gauge glass, as in the generator's window.
     for i in range(3):
         img.alpha_composite(flame(14, FIRE, 40 + i), (176 + i * 14, 0))
     for y in range(60):
@@ -781,9 +1129,15 @@ def burner_window():
             if (y + 3) % 4 == 0:
                 c = mix(c, OUT, 0.45)
             px(img, 176 + x, 16 + y, c)
+    for y in range(60):
+        px(img, 192 + 1, 16 + y, (255, 255, 255, 70))
+        px(img, 192 + 2, 16 + y, (255, 255, 255, 28))
+        px(img, 192 + 8, 16 + y, (255, 255, 255, 22))
+    img.alpha_composite(warning_icon(True), (176, 78))
     img.alpha_composite(icon_cooler(), (176, 90))
     img.alpha_composite(icon_charger(), (184, 90))
     img.alpha_composite(icon_exhaust(), (192, 90))
+    img.alpha_composite(icon_boiler(), (200, 90))
     save(img, GUI, "biomass_burner")
 
 
@@ -811,8 +1165,11 @@ def main():
     save(exhaust_side(), BLOCK, "heat_exhaust_side")
 
     biomass_burner()
+    steam_and_boiler()
     generator_window()
     burner_window()
+    boiler_window()
+    turbine_window()
     cooler_window()
     mod_icon()
 

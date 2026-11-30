@@ -17,6 +17,8 @@ public final class ThermalGeneratorClient {
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         modBus.addListener(ThermalGeneratorClient::registerScreens);
         modBus.addListener(ThermalGeneratorClient::registerFluidModels);
+        modBus.addListener(SteamTurbineRenderer::registerModel);
+        modBus.addListener(ThermalGeneratorClient::registerRenderers);
     }
 
     /** Steam's look in tanks, JEI and windows (it's never placed in the world). */
@@ -28,9 +30,15 @@ public final class ThermalGeneratorClient {
                 com.jax3.overhaulgenerators.registry.ModFluids.STEAM, com.jax3.overhaulgenerators.registry.ModFluids.STEAM_FLOWING);
     }
 
+    private static void registerRenderers(net.neoforged.neoforge.client.event.EntityRenderersEvent.RegisterRenderers event) {
+        event.registerBlockEntityRenderer(com.jax3.overhaulgenerators.registry.ModBlockEntities.STEAM_TURBINE.get(), context -> new SteamTurbineRenderer());
+    }
+
     private static void registerScreens(RegisterMenuScreensEvent event) {
         event.register(ModMenus.THERMAL_GENERATOR.get(), ThermalGeneratorScreen::new);
         event.register(ModMenus.WATER_COOLER.get(), WaterCoolerScreen::new);
         event.register(ModMenus.BIOMASS_BURNER.get(), BiomassBurnerScreen::new);
+        event.register(ModMenus.BOILER.get(), BoilerScreen::new);
+        event.register(ModMenus.STEAM_TURBINE.get(), SteamTurbineScreen::new);
     }
 }

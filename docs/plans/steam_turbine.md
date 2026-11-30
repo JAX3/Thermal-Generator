@@ -1,6 +1,6 @@
 # Plan: Boiler and Steam Turbine
 
-Status: **planned, not built.** Decisions so far:
+Status: **built in 1.3.0.** The decisions:
 - **Boiler:** a full-block machine, not a half-slab upgrade.
 - **Steam Turbine:** two blocks tall, with a big rotor.
 - **Power:** the rotor's speed sets the power. The steam supply only decides how fast it spins.
@@ -275,6 +275,11 @@ These numbers need checking in play before release. A balance GameTest pins them
 4. Models, rotor renderer, textures, and the windows.
 5. JEI, recipes, advancement, lang, README, harness scenes and screenshots, then release as 1.3.0.
 
-## Still open
+## As built (1.3.0)
 
-Nothing. All five questions are answered, and the plan is ready to build when you say so.
+Built as planned, with these differences:
+- **Rotor size:** the rotor is about one block across (14 px), not 1.5 blocks, so the turbine's casing and rotor stay
+  inside its two blocks.
+- **Item tooltip:** the Boiler keeps its water as an item, and its tooltip shows it, like the Water Cooler.
+- **JUnit:** the boiler, turbine and condenser maths are tested by GameTests, including the balance test of a
+  whole stack, not by separate JUnit tests.

@@ -92,6 +92,8 @@ public class SteamTurbineBlockEntity extends BlockEntity implements MenuProvider
     private long madeMilli;
     private Status status = Status.NO_STEAM;
     private int syncedSpeed = -1, syncTimer;
+    private long returnedAccum;
+    private int returnedTicks, returnedShown;
     private int lostWater;
 
     // Client: the rotor's angle in degrees, and last tick's (for smooth drawing).
@@ -143,6 +145,12 @@ public class SteamTurbineBlockEntity extends BlockEntity implements MenuProvider
                 : speedPpm > before ? Status.SPINNING_UP : Status.RUNNING;
 
         condense(serverLevel, b);
+        returnedAccum += returnedMilli;
+        if (++returnedTicks >= 20) {
+            returnedShown = (int) (returnedAccum / returnedTicks);
+            returnedAccum = 0;
+            returnedTicks = 0;
+        }
         outputLastTick = push.push(serverLevel, worldPosition, energy, b.turbineMaxOutput(),
                 p -> p.equals(worldPosition.below()) || p.equals(worldPosition.above()));
         if (steamUsed > 0 || speedPpm != before) setChanged();
@@ -239,7 +247,7 @@ public class SteamTurbineBlockEntity extends BlockEntity implements MenuProvider
             case DATA_CAPACITY -> energy.getCapacity();
             case DATA_OUTPUT -> outputLastTick;
             case DATA_STATUS -> status.ordinal();
-            case DATA_RETURNED -> returnedMilli;
+            case DATA_RETURNED -> returnedShown; // averaged over a second
             case DATA_RATED -> b.turbineRatedEnergy();
             case DATA_MAX_STEAM -> b.turbineMaxSteamPerTick();
             case DATA_MAX_OUTPUT -> b.turbineMaxOutput();

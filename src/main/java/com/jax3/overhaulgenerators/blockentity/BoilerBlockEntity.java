@@ -93,7 +93,8 @@ public class BoilerBlockEntity extends BlockEntity implements WorldlyContainer, 
 
     // This tick, for the window and the look.
     private long lastBoilTick = Long.MIN_VALUE;
-    private int takenMilli, steamMadeMilli, returnedMilli, returnedShown;
+    private int takenMilli, steamMadeMilli, returnedMilli, returnedShown, returnedTicks;
+    private long returnedAccum;
     private Status status = Status.NOT_ATTACHED;
     private Status shownStatus = Status.NOT_ATTACHED;
     private int takenShown, steamShown;
@@ -211,8 +212,14 @@ public class BoilerBlockEntity extends BlockEntity implements WorldlyContainer, 
         shownStatus = attached ? status : Status.NOT_ATTACHED;
         takenShown = attached ? takenMilli : 0;
         steamShown = attached ? steamMadeMilli : 0;
-        returnedShown = returnedMilli;
+        // Condensate arrives in whole mB every few ticks: show it averaged over a second.
+        returnedAccum += returnedMilli;
         returnedMilli = 0;
+        if (++returnedTicks >= 20) {
+            returnedShown = (int) (returnedAccum / returnedTicks);
+            returnedAccum = 0;
+            returnedTicks = 0;
+        }
         emptyBucket();
         pushSteamUp(serverLevel);
         updateLook(attached && status == Status.BOILING);

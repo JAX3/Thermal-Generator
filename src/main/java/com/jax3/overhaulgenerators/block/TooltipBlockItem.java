@@ -50,6 +50,22 @@ public class TooltipBlockItem extends BlockItem {
                 tooltip.accept(Component.translatable(key + ".buffer", Format.grouped(b.energyCapacity()), Format.grouped(b.maxOutputPerTick()))
                         .withStyle(ChatFormatting.DARK_GRAY));
             }
+            case BoilerBlock ignored -> {
+                var b = TGConfig.boiler();
+                tooltip.accept(Component.translatable(key, Format.percent(b.boilPointPermille())).withStyle(ChatFormatting.GRAY));
+                int water = stack.getOrDefault(ModDataComponents.STORED_WATER.get(), 0);
+                if (water > 0) {
+                    tooltip.accept(Component.translatable("tooltip.overhaulgenerators.stored_water", Format.grouped(water), Format.grouped(b.waterCapacity()))
+                            .withColor(0x5DA9FF));
+                }
+                tooltip.accept(Component.translatable(key + ".place").withStyle(ChatFormatting.DARK_GRAY));
+            }
+            case SteamTurbineBlock ignored -> {
+                var b = TGConfig.boiler();
+                tooltip.accept(Component.translatable(key, Format.grouped(b.turbineRatedEnergy()), Format.grouped(b.turbineMaxSteamPerTick()))
+                        .withStyle(ChatFormatting.GRAY));
+                tooltip.accept(Component.translatable(key + ".place").withStyle(ChatFormatting.DARK_GRAY));
+            }
             default -> {
             }
         }

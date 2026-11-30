@@ -1,0 +1,368 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {
+    "particle": "overhaulgenerators:block/steam_turbine_blade",
+    "blade": "overhaulgenerators:block/steam_turbine_blade",
+    "hub": "overhaulgenerators:block/steam_turbine_hub"
+  },
+  "elements": [
+    {
+      "from": [
+        6.5,
+        14.5,
+        3
+      ],
+      "to": [
+        9.5,
+        17.5,
+        7
+      ],
+      "faces": {
+        "north": {
+          "texture": "#hub",
+          "uv": [
+            6.5,
+            14.5,
+            9.5,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#hub",
+          "uv": [
+            6.5,
+            14.5,
+            9.5,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#hub",
+          "uv": [
+            9,
+            14.5,
+            13,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#hub",
+          "uv": [
+            3,
+            14.5,
+            7,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#hub",
+          "uv": [
+            6.5,
+            3,
+            9.5,
+            7
+          ]
+        },
+        "down": {
+          "texture": "#hub",
+          "uv": [
+            6.5,
+            9,
+            9.5,
+            13
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        7.25,
+        9.5,
+        4.5
+      ],
+      "to": [
+        8.75,
+        22.5,
+        5.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#blade",
+          "uv": [
+            7.25,
+            9.5,
+            8.75,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#blade",
+          "uv": [
+            7.25,
+            9.5,
+            8.75,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#blade",
+          "uv": [
+            10.5,
+            9.5,
+            11.5,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#blade",
+          "uv": [
+            4.5,
+            9.5,
+            5.5,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#blade",
+          "uv": [
+            7.25,
+            4.5,
+            8.75,
+            5.5
+          ]
+        },
+        "down": {
+          "texture": "#blade",
+          "uv": [
+            7.25,
+            10.5,
+            8.75,
+            11.5
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        1.5,
+        15.25,
+        4.5
+      ],
+      "to": [
+        14.5,
+        16.75,
+        5.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#blade",
+          "uv": [
+            1.5,
+            15.25,
+            14.5,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#blade",
+          "uv": [
+            1.5,
+            15.25,
+            14.5,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#blade",
+          "uv": [
+            10.5,
+            15.25,
+            11.5,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#blade",
+          "uv": [
+            4.5,
+            15.25,
+            5.5,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#blade",
+          "uv": [
+            1.5,
+            4.5,
+            14.5,
+            5.5
+          ]
+        },
+        "down": {
+          "texture": "#blade",
+          "uv": [
+            1.5,
+            10.5,
+            14.5,
+            11.5
+          ]
+        }
+      }
+    },
+    {
+      "from": [
+        7.25,
+        9.5,
+        4.5
+      ],
+      "to": [
+        8.75,
+        22.5,
+        5.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#blade",
+          "uv": [
+            7.25,
+            9.5,
+            8.75,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#blade",
+          "uv": [
+            7.25,
+            9.5,
+            8.75,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#blade",
+          "uv": [
+            10.5,
+            9.5,
+            11.5,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#blade",
+          "uv": [
+            4.5,
+            9.5,
+            5.5,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#blade",
+          "uv": [
+            7.25,
+            4.5,
+            8.75,
+            5.5
+          ]
+        },
+        "down": {
+          "texture": "#blade",
+          "uv": [
+            7.25,
+            10.5,
+            8.75,
+            11.5
+          ]
+        }
+      },
+      "rotation": {
+        "angle": 45,
+        "axis": "z",
+        "origin": [
+          8,
+          16,
+          5
+        ]
+      }
+    },
+    {
+      "from": [
+        7.25,
+        9.5,
+        4.5
+      ],
+      "to": [
+        8.75,
+        22.5,
+        5.5
+      ],
+      "faces": {
+        "north": {
+          "texture": "#blade",
+          "uv": [
+            7.25,
+            9.5,
+            8.75,
+            16
+          ]
+        },
+        "south": {
+          "texture": "#blade",
+          "uv": [
+            7.25,
+            9.5,
+            8.75,
+            16
+          ]
+        },
+        "east": {
+          "texture": "#blade",
+          "uv": [
+            10.5,
+            9.5,
+            11.5,
+            16
+          ]
+        },
+        "west": {
+          "texture": "#blade",
+          "uv": [
+            4.5,
+            9.5,
+            5.5,
+            16
+          ]
+        },
+        "up": {
+          "texture": "#blade",
+          "uv": [
+            7.25,
+            4.5,
+            8.75,
+            5.5
+          ]
+        },
+        "down": {
+          "texture": "#blade",
+          "uv": [
+            7.25,
+            10.5,
+            8.75,
+            11.5
+          ]
+        }
+      },
+      "rotation": {
+        "angle": -45,
+        "axis": "z",
+        "origin": [
+          8,
+          16,
+          5
+        ]
+      }
+    }
+  ]
+}

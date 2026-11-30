@@ -44,12 +44,19 @@ public class ThermalGeneratorJeiPlugin implements IModPlugin {
     public void registerCategories(IRecipeCategoryRegistration registration) {
         registration.addRecipeCategories(new FuelCategory(registration.getJeiHelpers().getGuiHelper()));
         registration.addRecipeCategories(new BiomassFuelCategory(registration.getJeiHelpers().getGuiHelper()));
+        registration.addRecipeCategories(new TurbineCategory(registration.getJeiHelpers().getGuiHelper()));
     }
 
     @Override
     public void registerRecipes(IRecipeRegistration registration) {
         registration.addRecipes(FuelCategory.TYPE, fuels());
         registration.addRecipes(BiomassFuelCategory.TYPE, biomassFuels());
+        var b = TGConfig.boiler();
+        registration.addRecipes(TurbineCategory.TYPE, List.of(new TurbineCategory.Entry(b)));
+        registration.addItemStackInfo(new ItemStack(ModItems.BOILER.get()), Component.translatable("jei.overhaulgenerators.info.boiler",
+                b.maxBoilers(), Format.percent(b.boilPointPermille()), Format.milli(b.maxHeatPerTickMilli()), Format.grouped(b.steamPerHeat())));
+        registration.addItemStackInfo(new ItemStack(ModItems.STEAM_TURBINE.get()), Component.translatable("jei.overhaulgenerators.info.steam_turbine",
+                Format.grouped(b.turbineRatedEnergy()), Format.grouped(b.turbineMaxSteamPerTick()), Format.percent(b.condenserPermille())));
         registration.addItemStackInfo(new ItemStack(ModItems.BIOMASS_BURNER.get()), Component.translatable("jei.overhaulgenerators.info.biomass_burner"));
         registration.addItemStackInfo(new ItemStack(ModItems.BIOMASS.get()), Component.translatable("jei.overhaulgenerators.info.biomass"));
         Settings s = TGConfig.settings();
@@ -107,6 +114,7 @@ public class ThermalGeneratorJeiPlugin implements IModPlugin {
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
         registration.addCraftingStation(FuelCategory.TYPE, ModItems.THERMAL_GENERATOR.get());
         registration.addCraftingStation(BiomassFuelCategory.TYPE, ModItems.BIOMASS_BURNER.get());
+        registration.addCraftingStation(TurbineCategory.TYPE, ModItems.STEAM_TURBINE.get(), ModItems.BOILER.get());
     }
 
     @Override

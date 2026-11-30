@@ -34,7 +34,7 @@ public class ThermalGeneratorScreen extends AbstractContainerScreen<ThermalGener
     private static final int HEAT_X = 71, HEAT_Y = 18, HEAT_W = 10, HEAT_H = 60, GLASS_U = 192, GLASS_V = 16;
     private static final int PANEL_X = 88, PANEL_Y = 17, PANEL_W = 80, PANEL_H = 62, TEXT_X = 91;
     private static final int WARN_X = 157, WARN_Y = 19, WARN_U = 176, WARN_V = 78, WARN_SIZE = 9;
-    private static final int ICON_Y = 69, ICON_U = 176, ICON_V = 90, ICON_SIZE = 8, ICON_STEP = 25;
+    private static final int ICON_Y = 69, ICON_U = 176, ICON_V = 90, ICON_SIZE = 8, ICON_STEP = 19, BOILER_ICON = 3;
     private static final int TEXT = 0xFFE8E2D6, TEXT_DIM = 0xFFA89F90, PANEL_TEXT = 0xFFD8F0D0, PANEL_DIM = 0xFF7F9C78,
             ENERGY_TEXT = 0xFFFF5A4A, HEAT_TEXT = 0xFFFFB347, WATER_TEXT = 0xFF5DA9FF, MARK = 0xC0201810;
 
@@ -102,6 +102,9 @@ public class ThermalGeneratorScreen extends AbstractContainerScreen<ThermalGener
                 g.fill(x + TEXT_X + i * ICON_STEP, y + ICON_Y, x + TEXT_X + i * ICON_STEP + ICON_SIZE, y + ICON_Y + ICON_SIZE, 0xA0101810);
             }
         }
+        int bx = x + TEXT_X + BOILER_ICON * ICON_STEP;
+        g.blit(RenderPipelines.GUI_TEXTURED, TEXTURE, bx, y + ICON_Y, ICON_U + BOILER_ICON * ICON_SIZE, ICON_V, ICON_SIZE, ICON_SIZE, TEX, TEX);
+        if (menu.value(ThermalGeneratorBlockEntity.DATA_BOILERS) == 0) g.fill(bx, y + ICON_Y, bx + ICON_SIZE, y + ICON_Y + ICON_SIZE, 0xA0101810);
     }
 
     /** Green when cool, through yellow and orange, to red at the maximum. */
@@ -160,6 +163,8 @@ public class ThermalGeneratorScreen extends AbstractContainerScreen<ThermalGener
             String count = active == attached ? String.valueOf(active) : active + "/" + attached;
             g.text(font, count, TEXT_X + type.ordinal() * ICON_STEP + ICON_SIZE + 2, ICON_Y, active > 0 ? PANEL_TEXT : PANEL_DIM, false);
         }
+        int boilers = menu.value(ThermalGeneratorBlockEntity.DATA_BOILERS);
+        g.text(font, String.valueOf(boilers), TEXT_X + BOILER_ICON * ICON_STEP + ICON_SIZE + 2, ICON_Y, boilers > 0 ? PANEL_TEXT : PANEL_DIM, false);
     }
 
     @Override
@@ -199,6 +204,9 @@ public class ThermalGeneratorScreen extends AbstractContainerScreen<ThermalGener
         } else {
             for (UpgradeType type : UpgradeType.values()) {
                 if (isHovering(TEXT_X + type.ordinal() * ICON_STEP - 1, ICON_Y - 1, ICON_STEP - 2, ICON_SIZE + 2, mouseX, mouseY)) upgradeTooltip(lines, type, s);
+            }
+            if (isHovering(TEXT_X + BOILER_ICON * ICON_STEP - 1, ICON_Y - 1, ICON_STEP - 2, ICON_SIZE + 2, mouseX, mouseY)) {
+                boilerTooltip(lines, menu.value(ThermalGeneratorBlockEntity.DATA_BOILERS), menu.value(ThermalGeneratorBlockEntity.DATA_BOILED));
             }
         }
         if (!lines.isEmpty()) g.setComponentTooltipForNextFrame(font, lines, mouseX, mouseY);
@@ -252,6 +260,16 @@ public class ThermalGeneratorScreen extends AbstractContainerScreen<ThermalGener
                 Format.percent(menu.value(ThermalGeneratorBlockEntity.DATA_EFFICIENCY)),
                 Format.factor(menu.value(ThermalGeneratorBlockEntity.DATA_CHARGER_ENERGY)),
                 Format.factor(menu.value(ThermalGeneratorBlockEntity.DATA_FUEL_ENERGY))).withStyle(ChatFormatting.GRAY));
+    }
+
+    /** The Boilers on a generator: how many, and the heat they took this tick. */
+    static void boilerTooltip(List<Component> lines, int boilers, int boiledMilli) {
+        var b = TGConfig.boiler();
+        lines.add(Component.translatable("gui.overhaulgenerators.boilers"));
+        lines.add(Component.translatable("gui.overhaulgenerators.boilers.count", boilers, b.maxBoilers()).withStyle(ChatFormatting.GRAY));
+        lines.add(Component.translatable("gui.overhaulgenerators.boilers.taking", Format.milli(boiledMilli),
+                Format.percent(b.boilPointPermille())).withColor(0xFFDDE1E6));
+        lines.add(Component.translatable("gui.overhaulgenerators.boilers.desc").withStyle(ChatFormatting.DARK_GRAY));
     }
 
     private void upgradeTooltip(List<Component> lines, UpgradeType type, Settings s) {
