@@ -263,7 +263,8 @@ The numbers come from the server's config and fuel overrides. The mod runs witho
 edited in game (Mods → Overhaul Generators → Config). It has these sections: `generator`, `heat`, `overheating` and
 `upgrades` for the Thermal Generator, with `waterCooler`, `superCharger` and `heatExhaust` inside `upgrades`;
 `biomassBurner` (with its own `heat` inside) for the Biomass Burner; `boiler`; and `steamTurbine`. Values are
-range-checked.
+range-checked. Every option has its own label on the config screen, with its units in brackets; hovering one shows
+what it does.
 
 The heat thresholds must be six rising numbers from 0. The efficiencies must be six numbers, and the restart
 temperature must be below the shutdown threshold. A bad value logs a warning and uses the default.
@@ -317,7 +318,7 @@ You need JDK 25. Gradle and the toolchain are fetched by the wrapper.
 ./gradlew build
 ```
 
-The jar is `build/libs/overhaulgenerators-1.5.0-mc26.1.2.jar`.
+The jar is `build/libs/overhaulgenerators-1.5.1-mc26.1.2.jar`.
 
 ```bash
 ./gradlew packageZip
@@ -360,6 +361,13 @@ set up by ModDevGradle.
   water, Boilers coming last, limits and mounting, and the bucket slot;
 - the Steam Turbine's two halves, rotor speed and FE, steam only, the Boiler feeding it, the condenser, save and load;
 - a whole generator, Boiler and Turbine stack settling where this README says.
+
+```bash
+./gradlew runClient -PconfigAudit
+```
+
+This lists every config entry the way the config screen labels it, with whether it has a translation and how wide
+the label is, to `run/config_audit.json`, then screenshots the config screens and quits.
 
 ```bash
 ./gradlew runClient -Pharness

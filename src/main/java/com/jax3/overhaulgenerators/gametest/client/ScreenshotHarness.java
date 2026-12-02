@@ -41,6 +41,7 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 @EventBusSubscriber(modid = OverhaulGenerators.MOD_ID, value = Dist.CLIENT)
 public final class ScreenshotHarness {
     private static final boolean ENABLED = Boolean.getBoolean("overhaulgenerators.harness");
+    private static final boolean CONFIG_AUDIT = Boolean.getBoolean("overhaulgenerators.configAudit");
     private static boolean worldRequested;
     private static int tick = -1;
     private static BlockPos origin = BlockPos.ZERO;
@@ -76,6 +77,10 @@ public final class ScreenshotHarness {
         mc.getToastManager().clear();
         mc.gui.getChat().clearMessages(false); // no player names or chat in the screenshots
         if (mc.screen != null) parkMouse(mc);
+        if (CONFIG_AUDIT) {
+            configAuditTick(mc);
+            return;
+        }
         switch (tick) {
             case 40 -> server.execute(() -> buildScene(server));
             case 140 -> {
@@ -255,5 +260,94 @@ public final class ScreenshotHarness {
 
         Screenshot.grab(mc.gameDirectory, name + ".png", mc.getMainRenderTarget(), 1,
                 msg -> OverhaulGenerators.LOGGER.warn("Harness screenshot {}: {}", name, msg.getString()));
+    }
+
+    /** Sections whose config screens are shot after the audit (null = the file's top level). */
+    private static final String[] AUDIT_SCREENS = {null, "Thermal Generator", "Heat", "Upgrades", "Biomass Burner", "Boiler", "Steam Turbine"};
+
+    /**
+     * {@code -PconfigAudit}: lists every config entry as the in-game config screen labels it (the value's translation
+     * key, a section's level key, else {@code overhaulgenerators.configuration.<key>}), whether it's translated, the text
+     * and its width in the game font, to {@code run/config_audit.json}; then shoots the main config screens and quits.
+     */
+    private static void configAuditTick(Minecraft mc) {
+        if (tick == 40) configAudit(mc);
+        int i = (tick - 60) / 30, step = (tick - 60) % 30;
+        if (tick < 60) return;
+        if (i >= AUDIT_SCREENS.length) {
+            mc.stop();
+            return;
+        }
+        if (step == 0) {
+            var container = net.neoforged.fml.ModList.get().getModContainerById(OverhaulGenerators.MOD_ID).orElseThrow();
+            var config = net.neoforged.fml.config.ModConfigs.getFileMap().get(OverhaulGenerators.MOD_ID + "-server.toml");
+            var parent = new net.neoforged.neoforge.client.gui.ConfigurationScreen(container, null);
+            mc.setScreen(new net.neoforged.neoforge.client.gui.ConfigurationScreen.ConfigurationSectionScreen(parent, config.getType(), config,
+                    net.minecraft.network.chat.Component.translatable("overhaulgenerators.configuration.section.overhaulgenerators.server.toml.title")));
+            if (AUDIT_SCREENS[i] != null) pressButtonNextTo(mc.screen.children(), AUDIT_SCREENS[i]);
+        } else if (step == 20) {
+            shot(mc, "og_config_" + i);
+        }
+    }
+
+    /** Presses the "Edit..." button in the config row labelled {@code label} (searching nested lists). */
+    private static boolean pressButtonNextTo(java.util.List<? extends net.minecraft.client.gui.components.events.GuiEventListener> children, String label) {
+        boolean labelHere = children.stream().anyMatch(c -> c instanceof net.minecraft.client.gui.components.AbstractWidget w && w.getMessage().getString().startsWith(label));
+        for (var child : children) {
+            if (labelHere && child instanceof net.minecraft.client.gui.components.Button button) {
+                button.onPress(new net.minecraft.client.input.KeyEvent(257, 0, 0));
+                return true;
+            }
+        }
+        for (var child : children) {
+            if (child instanceof net.minecraft.client.gui.components.events.ContainerEventHandler c && pressButtonNextTo(c.children(), label)) return true;
+        }
+        return false;
+    }
+
+    private static void configAudit(Minecraft mc) {
+        com.google.gson.JsonArray rows = new com.google.gson.JsonArray();
+        for (var entry : net.neoforged.fml.config.ModConfigs.getFileMap().entrySet()) {
+            var config = entry.getValue();
+            if (!config.getModId().equals(OverhaulGenerators.MOD_ID) || !(config.getSpec() instanceof net.neoforged.neoforge.common.ModConfigSpec spec)) continue;
+            auditLevel(mc, rows, entry.getKey(), spec, spec.getSpec(), new java.util.ArrayList<>());
+        }
+        try {
+            java.nio.file.Files.writeString(java.nio.file.Path.of("config_audit.json"), new com.google.gson.GsonBuilder().setPrettyPrinting().create().toJson(rows));
+            OverhaulGenerators.LOGGER.warn("CONFIG AUDIT wrote {} entries", rows.size());
+        } catch (IOException e) {
+            OverhaulGenerators.LOGGER.error("CONFIG AUDIT failed", e);
+        }
+    }
+
+    private static void auditLevel(Minecraft mc, com.google.gson.JsonArray rows, String file, net.neoforged.neoforge.common.ModConfigSpec spec,
+                                   com.electronwill.nightconfig.core.UnmodifiableConfig level, java.util.List<String> path) {
+        var lang = net.minecraft.locale.Language.getInstance();
+        for (var e : level.entrySet()) {
+            java.util.List<String> keyPath = new java.util.ArrayList<>(path);
+            keyPath.add(e.getKey());
+            Object value = e.getRawValue();
+            boolean section = value instanceof com.electronwill.nightconfig.core.UnmodifiableConfig;
+            String key, comment;
+            if (value instanceof net.neoforged.neoforge.common.ModConfigSpec.ValueSpec vs) {
+                key = vs.getTranslationKey();
+                comment = vs.getComment();
+            } else {
+                key = spec.getLevelTranslationKey(keyPath);
+                comment = spec.getLevelComment(keyPath);
+            }
+            if (key == null) key = OverhaulGenerators.MOD_ID + ".configuration." + e.getKey();
+            com.google.gson.JsonObject row = new com.google.gson.JsonObject();
+            row.addProperty("file", file);
+            row.addProperty("path", String.join(".", keyPath));
+            row.addProperty("section", section);
+            row.addProperty("key", key);
+            row.addProperty("translated", lang.has(key));
+            row.addProperty("label", lang.getOrDefault(key));
+            row.addProperty("width", mc.font.width(lang.getOrDefault(key)));
+            row.addProperty("comment", comment);
+            rows.add(row);
+            if (section) auditLevel(mc, rows, file, spec, (com.electronwill.nightconfig.core.UnmodifiableConfig) value, keyPath);
+        }
     }
 }

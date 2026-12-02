@@ -39,6 +39,12 @@ neoForge {
                 systemProperty 'overhaulgenerators.harness', 'true'
                 programArguments.addAll '--width', '1280', '--height', '720'
             }
+            // ./gradlew runClient -PconfigAudit : lists every config entry as the config screen labels it (run/config_audit.json), shoots the config screens, quits
+            if (project.hasProperty('configAudit')) {
+                systemProperty 'overhaulgenerators.harness', 'true'
+                systemProperty 'overhaulgenerators.configAudit', 'true'
+                programArguments.addAll '--width', '1280', '--height', '720'
+            }
             // ./gradlew runClient -PtestWorld : builds the test world in run/saves/OG Test World, saves it, quits
             if (project.hasProperty('testWorld')) {
                 systemProperty 'overhaulgenerators.testWorld', 'true'
